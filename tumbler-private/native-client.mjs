@@ -1,3 +1,4 @@
+export const MAX_UNITS = 2;
 export const PRODUCT = '15411785826600';
 export const THEME = '192167510312';
 export const MARKER = 'rd-20oz-private-20261124';
@@ -27,7 +28,7 @@ export function storedZip(entries) {
   return blob;
 }
 export async function buildProductionPack({configurationId,variantId,sku,color,quantity,unitCents,personalization='',notes='',artwork,nameList,limitedLaunch=false}) {
-  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(configurationId)||!/^\d+$/.test(String(variantId))||!Number.isSafeInteger(quantity)||quantity<1||quantity>4||!Number.isSafeInteger(unitCents)||unitCents<=0)throw Error('Invalid private production configuration.');
+  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(configurationId)||!/^\d+$/.test(String(variantId))||!Number.isSafeInteger(quantity)||quantity<1||quantity>MAX_UNITS||!Number.isSafeInteger(unitCents)||unitCents<=0)throw Error('Invalid private production configuration.');
   const entries=[],files=[];
   for(const [role,file] of [['logo',artwork],['name-list',nameList]])if(file?.size>0) {
     const bytes=new Uint8Array(await file.arrayBuffer()),path='originals/'+role+'/'+productionFilename(file.name);
@@ -42,7 +43,7 @@ export async function buildProductionPack({configurationId,variantId,sku,color,q
 const STORAGE = 'rdTumbler20ozNativeV1';
 let liveFlow=false;
 export function previewThemeAllowed(theme) { return String(theme?.id) === THEME && String(theme?.role).toLowerCase() === 'unpublished'; }
-export function launchAllowed(theme,sectionEnabled,status){return String(theme?.role).toLowerCase()==='main'&&sectionEnabled===true&&status?.enabled===true&&status.productId===PRODUCT&&status.version==='20oz-v1';}
+export function launchAllowed(theme,sectionEnabled,status){return String(theme?.role).toLowerCase()==='main'&&sectionEnabled===true&&status?.enabled===true&&status.productId===PRODUCT&&status.version==='20oz-v1'&&status.maxUnits===MAX_UNITS;}
 export function ownedLine(line) { return line?.properties?._rd_tumbler_preview === MARKER; }
 export function eligibleCart(cart, {empty = false,production = false} = {}) {
   if (cart?.currency !== 'USD' || !Array.isArray(cart?.items)) return {ok:false,reason:'Currency or cart unavailable.'};
@@ -53,10 +54,10 @@ export function eligibleCart(cart, {empty = false,production = false} = {}) {
     if(production&&(!/^https:\/\/cdn\.shopify\.com\//.test(line.properties['Production originals']||'')||!/^[a-f0-9]{64}$/.test(line.properties._rd_original_pack_sha256||'')))return {ok:false,reason:'This earlier preview item needs its original production files attached. Remove the preview tumblers and add them again with the updated private form.'};
     units += line.quantity;
   }
-  return units <= 4 ? {ok:true,units} : {ok:false,reason:'The private preview covers up to four tumblers. Use regular ordering for larger quantities.'};
+  return units <= MAX_UNITS ? {ok:true,units} : {ok:false,reason:'The private preview covers up to two tumblers. Use regular ordering for larger quantities.'};
 }
 export function validQuote(quote, count, nativeUnitCents) {
-  return Number.isSafeInteger(count) && count >= 1 && count <= 4 && Number.isSafeInteger(nativeUnitCents) && nativeUnitCents > 0 && Math.round(quote?.unitPrice * 100) === nativeUnitCents && Math.round(quote?.totalPrice * 100) === nativeUnitCents * count;
+  return Number.isSafeInteger(count) && count >= 1 && count <= MAX_UNITS && Number.isSafeInteger(nativeUnitCents) && nativeUnitCents > 0 && Math.round(quote?.unitPrice * 100) === nativeUnitCents && Math.round(quote?.totalPrice * 100) === nativeUnitCents * count;
 }
 export function cartDestination(root = '/') { return root + 'cart?view=rd-tumbler-launch'+(previewThemeAllowed(globalThis.Shopify?.theme)?'&preview_theme_id='+THEME:''); }
 const uuid = value => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value || '');
@@ -106,14 +107,14 @@ async function initProduct(root, routes) {
   cartLink.href = cartDestination(routes);
   cartLink.hidden = false;
   linkHeader(routes);
-  count.max = '4';
+  count.max = String(MAX_UNITS);
   form.action = routes + 'cart/add.js';
   async function checkPrice() {
     pending?.abort();
     const controller = new AbortController(); pending = controller; priceValid = false; button.disabled = true;
     setStatus(root,'',true);
     const quantity = Number(count.value);
-    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 4) { message.textContent = 'This private preview covers one to four tumblers. Larger orders keep the regular ordering flow.'; return; }
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_UNITS) { message.textContent = 'This private preview covers one or two tumblers. Larger orders keep the regular ordering flow.'; return; }
     message.textContent = 'Checking current price…';
     const data = new FormData(); data.set('sku',color.value); data.set('order_quantity',String(quantity));
     try {
@@ -141,7 +142,7 @@ async function initProduct(root, routes) {
     try {
       const before = await jsonFetch(routes + 'cart.js'); const scope = eligibleCart(before,{empty:true});
       if (!scope.ok) throw new Error(scope.reason);
-      const quantity = Number(count.value); if (scope.units + quantity > 4) throw new Error('This private cart can contain at most four tumblers. No items were changed.');
+      const quantity = Number(count.value); if (scope.units + quantity > MAX_UNITS) throw new Error('This private cart can contain at most two tumblers. No items were changed.');
       if (!validQuote(quote,quantity,unitCents())) throw new Error('Please confirm the current price again.');
       const artwork=form.elements.artwork.files[0],names=form.elements.personalization_file.files[0];
       if((artwork?.size||0)+(names?.size||0)>19*1024*1024)throw new Error('Keep combined original uploads under 19 MB for this private test. Your cart has not been changed.');

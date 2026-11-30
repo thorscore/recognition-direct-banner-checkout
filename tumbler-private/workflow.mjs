@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {crc32,MARKER,PRODUCT} from './archive.mjs';
-import {LAUNCH_VERSION,emailAddress} from './launch.mjs';
+import {LAUNCH_VERSION,LAUNCH_MAX_UNITS,emailAddress} from './launch.mjs';
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const clone=structuredClone, hash=value=>sha(JSON.stringify(value));
 const uuid=value=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value??'');
@@ -112,7 +112,7 @@ export class NativeTumblerWorkflow {
   need((this.mode!=='simulation'||event.test===true)&&event.financial_status==='paid'&&Number.isFinite(Date.parse(event.updated_at))&&Date.parse(event.updated_at)<=Date.parse(order.updated_at)&&isDeepStrictEqual(eventLines(event.line_items).map(lineIdentity),order.line_items.map(lineIdentity)),'ORDER_EVENT_READ_MISMATCH');
   const marked=order.line_items.filter(line=>properties(line)._rd_tumbler_preview===MARKER);
   if(!marked.length){const result={status:'ignored',jobIds:[],simulated:this.mode==='simulation'};this.transaction(()=>this.db.prepare('INSERT INTO receipts VALUES(?,?,?)').run(id,digest,JSON.stringify(result)));return result;}
-  this.paid(order);if(this.customerLaunch)need(!!emailAddress(order.email),'CUSTOMER_EMAIL_REQUIRED');need(marked.length===order.line_items.length&&marked.reduce((n,l)=>n+l.quantity,0)<=4,'PRIVATE_CART_SCOPE_INVALID');
+  this.paid(order);if(this.customerLaunch)need(!!emailAddress(order.email),'CUSTOMER_EMAIL_REQUIRED');need(marked.length===order.line_items.length&&marked.reduce((n,l)=>n+l.quantity,0)<=(this.customerLaunch?LAUNCH_MAX_UNITS:4),'PRIVATE_CART_SCOPE_INVALID');
   const pending=[],used=new Set();let subtotal=0;
   for(const line of marked){
    const props=properties(line);
