@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import {shippingOperations} from './operations.mjs';
 import {readRateSnapshot,decodeRateSnapshot} from './rate-snapshot.mjs';
 import {createCheckoutShipping,digest,DESTINATIONS,POLICY,address,recipientName} from './checkout-shipping.mjs';
-export function shippingRuntime({key,now=Date.now,opsPath,operations=opsPath?shippingOperations({path:opsPath,now}):null,snapshotFile=process.env.SHIPPING_RATE_SNAPSHOT_FILE,snapshotGzip=process.env.SHIPPING_RATE_SNAPSHOT_GZIP,buildDraftInput=cart=>({lineItems:cart.items.flatMap(i=>i.draftInput.lineItems)})}){
+export function shippingRuntime({key,now=Date.now,opsPath,operations=opsPath?shippingOperations({path:opsPath,now}):null,snapshotFile=process.env.SHIPPING_RATE_SNAPSHOT_FILE,snapshotGzip=process.env.SHIPPING_RATE_SNAPSHOT_GZIP,buildDraftInput=cart=>({lineItems:cart.items.flatMap(i=>i.draftInput.lineItems)}),restoreStandardSigns=false}){
   const read=name=>JSON.parse(fs.readFileSync(new URL(name,import.meta.url),'utf8'));
   if(snapshotFile&&snapshotGzip)throw Error('ONE_PRIVATE_SHIPPING_RATE_SOURCE_REQUIRED');
   if(process.env.NODE_ENV==='production'&&!snapshotFile&&!snapshotGzip)throw Error('PRIVATE_SHIPPING_RATE_SNAPSHOT_REQUIRED');
   const options={now:now(),allowExpired:true};
   const snapshot=snapshotFile?readRateSnapshot(snapshotFile,options):snapshotGzip?decodeRateSnapshot(snapshotGzip,options):null;
-  return createCheckoutShipping({key,now,buildDraftInput,operations,rateTable:snapshot?.rateTable??read('representative-rate-table.json'),nativeEvidence:snapshot?.nativeEvidence??read('native-cart-quotes.json'),drinkwareEvidence:snapshot?.drinkwareEvidence??[]});
+  return createCheckoutShipping({key,now,buildDraftInput,operations,restoreStandardSigns,rateTable:snapshot?.rateTable??read('representative-rate-table.json'),nativeEvidence:snapshot?.nativeEvidence??read('native-cart-quotes.json'),drinkwareEvidence:snapshot?.drinkwareEvidence??[]});
 }
 const invalid=code=>{throw Object.assign(new Error(code),{code,status:409});};
 export function photoShippingPolicy(shipping){
