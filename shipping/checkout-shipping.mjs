@@ -2,6 +2,7 @@ import {createHash,createHmac,timingSafeEqual,randomUUID} from 'node:crypto';
 import {estimateCart,RATE_ORIGIN} from './estimate-engine.mjs';
 import {planDrinkware} from './drinkware-planner.mjs';
 import {STANDARD_SIGN_HANDLES,standardSignRecovery} from './sign-standard-recovery.mjs';
+import {normalizeStandardOrderCart,standardOrderResult} from './standard-order-recovery.mjs';
 import drinkwareCatalog from './drinkware-catalog.json' with {type:'json'};
 const drinkwareVariants=new Map(drinkwareCatalog.map(p=>[p.variantId,p]));
 const drinkwareSkus=new Map(drinkwareCatalog.map(p=>[p.sku,p]));
@@ -84,14 +85,15 @@ function nativeAddressSupported(d,evidence){
   // exact-address restriction for legacy evidence lacking that reviewed scope.
   return evidence.some(q=>q.scope==='representative-zip-estimate'&&q.destinationZip===zip&&q.destinationState===d.provinceCode)||Object.values(DESTINATIONS).some(a=>['91977','98104','19114'].includes(a.zip)&&a.zip===zip&&a.provinceCode===d.provinceCode&&normStreet(a.address1)===normStreet(d.address1)&&!d.address2);
 }
-export function createCheckoutShipping({rateTable,nativeEvidence,drinkwareEvidence=[],key,now=Date.now,quoteTtlMs=300000,buildDraftInput,operations=null,restoreStandardSigns=false}={}){
+export function createCheckoutShipping({rateTable,nativeEvidence,drinkwareEvidence=[],key,now=Date.now,quoteTtlMs=300000,buildDraftInput,operations=null,restoreStandardSigns=false,restoreStandardOrders=false}={}){
   if(!Array.isArray(rateTable)||!Array.isArray(nativeEvidence)||typeof key!=='string'||key.length<32||typeof now!=='function'||typeof buildDraftInput!=='function')throw Error('Private shipping configuration required.');
   if(rateTable.some(r=>r.origin!==RATE_ORIGIN.id))throw Error('All private shipping rates must originate in Spring Valley.');
   if(nativeEvidence.some(r=>r.origin!==RATE_ORIGIN.id))throw Error('Native parcel quotes must also originate in Spring Valley.');
   const evidenceHash=digest({rateTable,nativeEvidence,drinkwareEvidence,rateOrigin:RATE_ORIGIN});
   const sign=b=>createHmac('sha256',key).update(JSON.stringify(canonical(b))).digest('hex');
   function calculate(cart,destination){
-    const c=normalizeSavedCart(cart,destination,{restoreStandardSigns}),date=localDate(now());
+    const c=restoreStandardOrders?normalizeStandardOrderCart(cart,destination):normalizeSavedCart(cart,destination,{restoreStandardSigns}),date=localDate(now());
+    if(restoreStandardOrders)return standardOrderResult(c);
     if(c.delivery!=='ship')return {state:'pickup',shippingCents:0,markupBasisPoints:0,handlingCents:0,parcels:[],delivery:c.delivery};
     const restored=restoreStandardSigns?standardSignRecovery(c):null;if(restored)return restored;
     if(c.heldStock)hold('HELD_STOCK_RELEASE_REQUIRED','Select the units shipping now before estimating an Express One release.');
@@ -115,7 +117,7 @@ export function createCheckoutShipping({rateTable,nativeEvidence,drinkwareEviden
   }
   const reviewable=new Set(['SHIPPING_QUOTE_REQUIRED','NATIVE_DESTINATION_QUOTE_REQUIRED','NATIVE_BULK_QUOTE_REQUIRED','NATIVE_RATE_MISSING','NATIVE_RATE_EXPIRED','DRINKWARE_QUOTE_REQUIRED']);
   function resolve(cart,d,c,{record=false}={}){
-    const normalized=normalizeSavedCart(cart,d,{restoreStandardSigns}),context=operations?.context(cart,d,c,[...normalized.lines,...normalized.native,...normalized.drinkware]);
+    const normalized=restoreStandardOrders?normalizeStandardOrderCart(cart,d):normalizeSavedCart(cart,d,{restoreStandardSigns}),context=operations?.context(cart,d,c,[...normalized.lines,...normalized.native,...normalized.drinkware]);
     if(record&&context)operations.supersede(context);
     try{return calculate(cart,d);}catch(e){if(!operations||!reviewable.has(e.code))throw e;
       const approved=operations.approved(context);if(approved)return structuredClone(approved.approval.result);

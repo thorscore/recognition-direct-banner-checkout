@@ -21,7 +21,7 @@ export async function configurePhotoOrders({databasePath,base,env=process.env,te
  const config=alertConfig({...env,EXPRESS_ONE_EMAIL_ENABLED:'true'},false);
  const transport=config.enabled?nodemailer.createTransport(config.smtp):null;
  const send=providedSend??(message=>sendPhotoEmail(transport,config.from,message));
- const shipping=env.SHOPIFY_SHIPPING_ESTIMATES==='true'?shippingRuntime({key:env.SHIPPING_QUOTE_SIGNING_KEY,now,opsPath:databasePath===':memory:'?':memory:':join(dirname(databasePath),'shipping-ops.sqlite'),...(providedOps?{operations:providedOps}:{})}):null;
+ const shipping=env.SHOPIFY_SHIPPING_ESTIMATES==='true'?shippingRuntime({restoreStandardOrders:true,key:env.SHIPPING_QUOTE_SIGNING_KEY,now,opsPath:databasePath===':memory:'?':memory:':join(dirname(databasePath),'shipping-ops.sqlite'),...(providedOps?{operations:providedOps}:{})}):null;
  const operations=providedOps??shipping?.operations;
  const shippingPolicy=providedShipping??(shipping?photoShippingPolicy(shipping):null);
  const shopify=providedShopify??createPhotoShopify({graphql,shop,base,shippingPolicy});

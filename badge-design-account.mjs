@@ -108,7 +108,7 @@ export function createBadgeDesignAccount({ databasePath, origins, sendCode, prev
   db.prepare('INSERT OR IGNORE INTO badge_library_key VALUES (1, ?)').run(token());
   const key = db.prepare('SELECT secret FROM badge_library_key WHERE id = 1').get().secret;
   const mac = value => createHmac('sha256', key).update(value).digest('hex');
-  const shipping=production&&!shippingPolicy&&process.env.SHOPIFY_SHIPPING_ESTIMATES==='true'?shippingRuntime({key:process.env.SHIPPING_QUOTE_SIGNING_KEY,now,opsPath:databasePath===':memory:'?':memory:':join(dirname(databasePath),'shipping-ops.sqlite')}):null;
+  const shipping=production&&!shippingPolicy&&process.env.SHOPIFY_SHIPPING_ESTIMATES==='true'?shippingRuntime({restoreStandardOrders:true,key:process.env.SHIPPING_QUOTE_SIGNING_KEY,now,opsPath:databasePath===':memory:'?':memory:':join(dirname(databasePath),'shipping-ops.sqlite')}):null;
   const orderService = production && createBadgeDesignerOrders({
     db, graphql: production.graphql, base: production.base, previewEmail, now,shippingPolicy:shippingPolicy??(shipping?designerShippingPolicy(shipping):null),
   });
