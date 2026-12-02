@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { bannerOrderSource } from "./banner-order-source.mjs";
 import { customCartAnalyticsItem } from "./custom-cart-analytics.mjs";
 import { customCartReviewLines } from "./custom-cart-review.mjs";
+import { storefrontCartUrl, cartFrameBridge } from "./storefront-cart.mjs";
 import { expressOneOrderSplit } from "./express-one-order-split.mjs";
 import { assertCartDelivery, SPRING_VALLEY_PICKUP_LABEL, validateDeliveryMethod } from "./delivery-policy.mjs";
 import { createCatalogQuoteHandler } from "./catalog-quotes.mjs";
@@ -1895,6 +1896,7 @@ function storeCartLink(path, cartId) {
 }
 
 function customOrderCartUrl(cartId = "", params = {}) {
+  if(!MOCK_SHOPIFY)return storefrontCartUrl(cartId,params);
   const link = new URL("/custom-order-cart", APP_BASE_URL);
   if (cartId) link.searchParams.set("cart", cartId);
   Object.entries(params).forEach(([key, value]) => {
@@ -1912,7 +1914,7 @@ function customCartClientScript() {
   function getCartId(){ return localStorage.getItem(storageKey) || ''; }
   function saveCartId(cartId){ if (cartId) localStorage.setItem(storageKey, cartId); }
   function cartUrl(extra){
-    const url = new URL('/custom-order-cart', appBase);
+    const url = new URL(${JSON.stringify(MOCK_SHOPIFY?APP_BASE_URL+'/custom-order-cart':'https://recognition-direct.com/pages/custom-order-cart')});
     const id = getCartId();
     if (id) url.searchParams.set('cart', id);
     if (extra) Object.keys(extra).forEach(function(key){
@@ -2207,6 +2209,9 @@ async function handleCustomOrderCartRemove(req, res) {
   const removedItem = originalItems.find((item) => item.id === itemId);
 
   cart.items = originalItems.filter((item) => item.id !== itemId);
+  delete cart.shippingEstimatePreview;
+  delete cart.shippingReview;
+  if(!cart.items.length){delete cart.shippingContactEntry;delete cart.shippingAddressEntry;}
   cart.updatedAt = new Date().toISOString();
   await writeCustomOrderCart(cart);
 
@@ -2221,7 +2226,9 @@ async function handleCustomOrderCartRemove(req, res) {
     }
   }
 
-  const cartUrl = `${APP_BASE_URL}/custom-order-cart?cart=${encodeURIComponent(cart.id)}${removedItem ? "&removed=1" : ""}`;
+  const cartUrl = url.searchParams.get('embed')==='1'
+    ? `${APP_BASE_URL}/custom-order-cart?embed=1&cart=${encodeURIComponent(cart.id)}${removedItem ? "&removed=1" : ""}`
+    : customOrderCartUrl(cart.id,removedItem?{removed:1}:{});
   const headers = { ...corsHeaders(req), "Set-Cookie": customCartCookie(cart.id) };
   if (wantsJson(req)) {
     return json(res, 200, { ok: true, removed: Boolean(removedItem), itemCount: cart.items.length, cartUrl }, headers);
@@ -2245,6 +2252,11 @@ function renderCustomCartReview(item) {
 
 async function handleCustomOrderCartPage(req, res, url) {
   const cart = await getOrCreateCustomOrderCart(req, url);
+  const embedded=url.searchParams.get('embed')==='1';
+  if(!MOCK_SHOPIFY&&!embedded&&url.searchParams.get('standalone')!=='1'){
+    res.writeHead(303,{Location:storefrontCartUrl(cart.id,{added:url.searchParams.get('added'),removed:url.searchParams.get('removed')}),'Set-Cookie':customCartCookie(cart.id),'Cache-Control':'private, no-store'});res.end();return;
+  }
+  if(!cart.items?.length){delete cart.shippingEstimatePreview;delete cart.shippingReview;delete cart.shippingContactEntry;delete cart.shippingAddressEntry;}
   if(!cart.checkoutAttempt||cart.checkoutAttempt.state==='not-created')await writeCustomOrderCart(cart);
 
   const items = cart.items || [];
@@ -2270,7 +2282,7 @@ async function handleCustomOrderCartPage(req, res, url) {
           <td data-label="Quantity">${escapeHtml(item.summary?.quantity || "")}</td>
           <td data-label="Subtotal">${formatMoney(item.summary?.subtotal)}</td>
           <td data-label="Action">
-            <form class="remove-form inline-remove" method="post" action="${APP_BASE_URL}/api/custom-order-cart/remove?cart=${encodeURIComponent(cart.id)}">
+            <form class="remove-form inline-remove" method="post" action="${APP_BASE_URL}/api/custom-order-cart/remove?cart=${encodeURIComponent(cart.id)}${embedded?'&embed=1':''}">
               <input type="hidden" name="item_id" value="${escapeHtml(item.id)}">
               <button class="remove-button" type="submit" aria-label="Remove ${escapeHtml(item.summary?.title || "item")}">Remove item</button>
             </form>
@@ -2374,6 +2386,7 @@ async function handleCustomOrderCartPage(req, res, url) {
             .drinkware-card { grid-template-columns: 82px minmax(0, 1fr); gap: 12px; padding: 12px; }
             .drinkware-card img { width: 82px; height: 112px; }
           }
+          ${embedded?'.wrap{width:100%;margin:0;padding:0 0 12px}.brand,.wrap>h1{display:none}.wrap>table{margin-top:0}.email-signup{display:none}':''}
         </style>
       </head>
       <body>
@@ -2389,16 +2402,16 @@ async function handleCustomOrderCartPage(req, res, url) {
             <thead><tr><th>Item</th><th>Quantity</th><th>Subtotal</th><th>Action</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
-          ${stagedShipping?.panel(cart)??""}
-          <section class="totals" aria-label="Cart totals">
+          ${items.length?`<section class="totals" aria-label="Cart totals">
             <div><span>Products</span><span>${formatMoney(productSubtotal)}</span></div>
-            <div><span>${stagedShipping?"Shipping":"Shipping & handling"}</span><span>${shippingSubtotal ? formatMoney(shippingSubtotal) : pickupCart ? "Not applicable (pickup)" : "Calculated at checkout"}</span></div>
+            <div><span>${stagedShipping?"Shipping":"Shipping & handling"}</span><span>${shippingSubtotal ? formatMoney(shippingSubtotal) : pickupCart ? "Free pickup" : "Calculated at checkout"}</span></div>
             <div><strong>Total before tax</strong><strong>${formatMoney(total)}</strong></div>
-          </section>
+          </section>`:''}
+          ${stagedShipping?.panel(cart,{embedded})??""}
           <div class="actions">
-            <form method="post" action="${APP_BASE_URL}/api/custom-order-cart/checkout?cart=${encodeURIComponent(cart.id)}">
+            ${items.length&&!stagedShipping?.usesDirectCheckout?`<form method="post" action="${APP_BASE_URL}/api/custom-order-cart/checkout?cart=${encodeURIComponent(cart.id)}">
               ${stagedShipping?.fields(cart)??""}<button class="button primary" type="submit" ${items.length&&(!stagedShipping||stagedShipping.checked(cart))?"":"disabled"}>Continue to secure checkout</button>
-            </form>
+            </form>`:''}
             <a class="button" href="${storeCartLink("/products/13oz-vinyl-banner", cart.id)}">Add a banner</a>
             <a class="button" href="${storeCartLink("/pages/solar-placards", cart.id)}">Add solar placards</a>
           </div>
@@ -2435,6 +2448,7 @@ async function handleCustomOrderCartPage(req, res, url) {
             <a class="button" href="https://recognition-direct.com/">Return to Home Page</a>
           </nav>
         </main>
+        ${embedded?cartFrameBridge(cart.id):''}
         ${hasEligibleBanner(cart) ? `<script>
           (async function(){
             const section = document.querySelector('[data-cart-drinkware]');
@@ -6003,6 +6017,7 @@ const server = createServer(async (req, res) => {
       return await expressOnePortal(req, res);
     }
     if (req.method === "GET" && url.pathname === "/order-attribution.js") return await servePublicFile(res, "order-attribution.js", "application/javascript; charset=utf-8");
+    if (req.method === "GET" && url.pathname === "/store-cart-frame.js") return await servePublicFile(res, "store-cart-frame.js", "application/javascript; charset=utf-8", {"Cache-Control":"public, max-age=300"});
     if (req.method === "OPTIONS" && url.pathname.startsWith("/api/catalog-")) return json(res, 204, {}, corsHeaders(req));
     if (await catalogQuoteHandler(req, res, url)) return;
     if (req.method === "OPTIONS" && url.pathname.startsWith("/api/name-badge-")) return json(res, 204, {}, corsHeaders(req));
