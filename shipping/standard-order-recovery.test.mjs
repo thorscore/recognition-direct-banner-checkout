@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createCheckoutShipping,DESTINATIONS} from './checkout-shipping.mjs';
-import {STANDARD_SIGN_HANDLES} from './sign-standard-recovery.mjs';
+import {RIGID_SIGN_HANDLES} from './standard-order-recovery.mjs';
 const contact={name:'CHECKOUT TEST ONLY',email:'sample@example.com',company:'',phone:''};
 const fixture=(handle='yard-sign-and-h-stake',delivery='ship',size='12 in x 18 in',quantity=1)=>({id:'test-'+handle,status:'open',version:1,items:[{id:handle,orderId:'original-'+handle,draftInput:{tags:[handle,'proof-required',delivery],lineItems:[{title:handle,quantity,requiresShipping:true,originalUnitPriceWithCurrency:{amount:'12.00',currencyCode:'USD'},customAttributes:[{key:'Size',value:size},{key:'Delivery Method',value:delivery==='ship'?'Ship':'Pickup'},{key:'Artwork',value:'https://example.com/original.pdf'}]}]}}]});
 const shipping=()=>createCheckoutShipping({restoreStandardOrders:true,key:'synthetic-standard-order-key-00000000000000000',now:()=>Date.parse('2026-12-02T20:00Z'),rateTable:[],nativeEvidence:[],buildDraftInput:c=>({lineItems:c.items.flatMap(i=>i.draftInput.lineItems),tags:c.items.flatMap(i=>i.draftInput.tags),customAttributes:c.items.map(i=>({key:'Configuration ID',value:i.orderId}))})});
@@ -18,7 +18,8 @@ test('sign, non-sign, native and mixed carts retain artwork and proof references
  }
 });
 test('48 by 36 is shippable at the standard charge; larger rigid signs remain free pickup only',()=>{
- const s=shipping();for(const h of STANDARD_SIGN_HANDLES){assert.equal(s.quote(fixture(h,'ship','48 in x 36 in'),DESTINATIONS.newyork,contact).result.shippingCents,1995);assert.throws(()=>s.quote(fixture(h,'ship','96 in x 48 in'),DESTINATIONS.newyork,contact),e=>e.code==='RIGID_PICKUP_ONLY');assert.equal(s.quote(fixture(h,'pickup-spring-valley','96 in x 48 in'),DESTINATIONS.troy,contact).result.shippingCents,0);}
+ const s=shipping();for(const h of RIGID_SIGN_HANDLES){assert.equal(s.quote(fixture(h,'ship','48 in x 36 in'),DESTINATIONS.newyork,contact).result.shippingCents,1995);assert.throws(()=>s.quote(fixture(h,'ship','96 in x 48 in'),DESTINATIONS.newyork,contact),e=>e.code==='RIGID_PICKUP_ONLY');assert.equal(s.quote(fixture(h,'pickup-spring-valley','96 in x 48 in'),DESTINATIONS.troy,contact).result.shippingCents,0);}
+ for(const h of ['magnets','reflective-car-magnet','dry-erase-magnet'])assert.equal(s.quote(fixture(h,'ship','96 in x 48 in'),DESTINATIONS.newyork,contact).result.shippingCents,1995);
 });
 test('normal quantities, mixed families, native pickup and destinations never multiply the charge',()=>{
  const s=shipping();for(const q of [1,2,3,4,25,50,120,500])for(const d of [DESTINATIONS.newyork,DESTINATIONS.seattle,DESTINATIONS.troy,{...DESTINATIONS.newyork,provinceCode:'ME',zip:'04631',city:'Eastport'}])assert.equal(s.quote(fixture('yard-sign-and-h-stake','ship','12" x 18"',q),d,contact).result.shippingCents,1995);

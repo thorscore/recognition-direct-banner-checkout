@@ -1,5 +1,7 @@
 import {STANDARD_SIGN_HANDLES} from './sign-standard-recovery.mjs';
 import {assertCartDelivery} from '../delivery-policy.mjs';
+// Flexible magnets retain their existing packing choices; the board limit is rigid-only.
+export const RIGID_SIGN_HANDLES=new Set([...STANDARD_SIGN_HANDLES].filter(h=>!['magnets','reflective-car-magnet','dry-erase-magnet'].includes(h)));
 const fail=(code,message)=>{throw Object.assign(new Error(message),{code,status:409});};
 const methods=new Set(['ship','pickup-spring-valley','pickup-la-mesa','pickup-pine-valley']);
 const size=value=>{
@@ -14,7 +16,7 @@ export function normalizeStandardOrderCart(cart,destination) {
   for(const item of cart.items){
     const tags=item.draftInput?.tags??[],delivery=[...new Set(tags.filter(t=>methods.has(t)))];
     if(!item.id||delivery.length!==1||!item.draftInput?.lineItems?.length)fail('DELIVERY_REQUIRED','Choose shipping or the listed pickup location for each item.');
-    deliveries.add(delivery[0]);const rigid=tags.find(t=>STANDARD_SIGN_HANDLES.has(t));
+    deliveries.add(delivery[0]);const rigid=tags.find(t=>RIGID_SIGN_HANDLES.has(t));
     for(const [index,line] of item.draftInput.lineItems.entries()){
       if(!Number.isSafeInteger(line.quantity)||line.quantity<1||line.quantity>10000||line.components?.length)fail('CART_INVALID','Check the saved product quantity.');
       const attrs=line.customAttributes??[],deliveryAttr=attrs.find(a=>a.key==='Delivery Method')?.value;
