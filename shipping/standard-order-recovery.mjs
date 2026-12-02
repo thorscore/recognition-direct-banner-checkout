@@ -4,6 +4,7 @@ import {assertCartDelivery} from '../delivery-policy.mjs';
 export const RIGID_SIGN_HANDLES=new Set([...STANDARD_SIGN_HANDLES].filter(h=>!['magnets','reflective-car-magnet','dry-erase-magnet'].includes(h)));
 const fail=(code,message)=>{throw Object.assign(new Error(message),{code,status:409});};
 const methods=new Set(['ship','pickup-spring-valley','pickup-la-mesa','pickup-pine-valley']);
+export const CONTIGUOUS_US_STATES=new Set(['AL','AZ','AR','CA','CO','CT','DE','DC','FL','GA','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY']);
 const size=value=>{
   const m=String(value??'').trim().match(/^(\d+(?:\.\d+)?|\.\d+)\s*(inches|inch|in|ft|feet|foot|["″'])?\s*[x×]\s*(\d+(?:\.\d+)?|\.\d+)\s*(inches|inch|in|ft|feet|foot|["″'])?(?:\s*\(w\s*x\s*h\))?$/i);
   if(!m)return null;const scale=u=>/^(ft|feet|foot|')$/i.test(u??'')?12:1;
@@ -30,6 +31,7 @@ export function normalizeStandardOrderCart(cart,destination) {
     }
   }
   if(deliveries.size!==1)fail('MIXED_DELIVERY','Choose shipping for the complete cart, or place separate orders for each pickup location.');
+  if(deliveries.has('ship')&&(destination?.countryCode!=='US'||!CONTIGUOUS_US_STATES.has(destination?.provinceCode)))fail('ADDRESS_OUTSIDE_SCOPE','Standard shipping is available to the 48 contiguous U.S. states and Washington, DC. Alaska, Hawaii, U.S. territories and military addresses are outside this shipping area. Free Spring Valley pickup remains available.');
   return {id:cart.id,delivery:[...deliveries][0],destination,lines,native:[],drinkware:[],heldStock:false};
 }
 export function standardOrderResult(cart) {

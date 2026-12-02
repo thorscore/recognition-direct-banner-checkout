@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createCheckoutShipping,DESTINATIONS} from './checkout-shipping.mjs';
-import {RIGID_SIGN_HANDLES} from './standard-order-recovery.mjs';
+import {RIGID_SIGN_HANDLES,CONTIGUOUS_US_STATES} from './standard-order-recovery.mjs';
 const contact={name:'CHECKOUT TEST ONLY',email:'sample@example.com',company:'',phone:''};
 const fixture=(handle='yard-sign-and-h-stake',delivery='ship',size='12 in x 18 in',quantity=1)=>({id:'test-'+handle,status:'open',version:1,items:[{id:handle,orderId:'original-'+handle,draftInput:{tags:[handle,'proof-required',delivery],lineItems:[{title:handle,quantity,requiresShipping:true,originalUnitPriceWithCurrency:{amount:'12.00',currencyCode:'USD'},customAttributes:[{key:'Size',value:size},{key:'Delivery Method',value:delivery==='ship'?'Ship':'Pickup'},{key:'Artwork',value:'https://example.com/original.pdf'}]}]}}]});
 const shipping=()=>createCheckoutShipping({restoreStandardOrders:true,key:'synthetic-standard-order-key-00000000000000000',now:()=>Date.parse('2026-12-02T20:00Z'),rateTable:[],nativeEvidence:[],buildDraftInput:c=>({lineItems:c.items.flatMap(i=>i.draftInput.lineItems),tags:c.items.flatMap(i=>i.draftInput.tags),customAttributes:c.items.map(i=>({key:'Configuration ID',value:i.orderId}))})});
@@ -29,4 +29,12 @@ test('invalid details, conflicting delivery and stale accepted quotes still requ
  const s=shipping(),c=fixture();assert.throws(()=>s.quote(c,{...DESTINATIONS.newyork,zip:'bad'},contact),e=>e.code==='ADDRESS_OUTSIDE_SCOPE');
  c.items.push(fixture('polar-camel','pickup-spring-valley').items[0]);assert.throws(()=>s.quote(c,DESTINATIONS.newyork,contact),/separate|different delivery/);
  const changed=fixture();changed.shippingEstimatePreview=s.quote(changed,DESTINATIONS.newyork,contact);changed.items[0].draftInput.lineItems[0].quantity=2;assert.throws(()=>s.checked(changed),e=>e.code==='CART_CHANGED');
+});
+test('standard shipping covers exactly the lower 48 plus DC; excluded destinations retain pickup',()=>{
+ const s=shipping();assert.equal(CONTIGUOUS_US_STATES.size,49);
+ for(const provinceCode of CONTIGUOUS_US_STATES)assert.equal(s.quote(fixture(),{...DESTINATIONS.newyork,provinceCode},contact).result.shippingCents,1995);
+ for(const provinceCode of ['AK','HI','PR','VI','GU','AS','MP','AA','AE','AP','FM','MH','PW','XX']){
+  const d={...DESTINATIONS.newyork,provinceCode};assert.throws(()=>s.quote(fixture(),d,contact),e=>e.code==='ADDRESS_OUTSIDE_SCOPE');
+  assert.equal(s.quote(fixture('yard-sign-and-h-stake','pickup-spring-valley'),DESTINATIONS.troy,contact).result.shippingCents,0);
+ }
 });
