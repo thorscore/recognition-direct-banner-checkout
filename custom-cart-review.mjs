@@ -3,7 +3,7 @@ const REVIEW_FIELDS = new Set([
   "Banner Type", "Sport", "League Name", "Age Group", "Team Name", "Team Colors",
   "Player Names", "Coaches Names", "Team Parents / Volunteers", "Youth Design Ideas",
   "Banner Description", "Plate Text", "Need-by Date", "Notes",
-  "Package", "H-stake",
+  "Package", "H-stake", "Yard Stake",
   "Badge Color", "Frame", "Fastener", "Finish", "Express One",
   "Badges Needed Now", "Badges Held for Later", "Names / Badge Text",
   "Corner Style", "Holes Punch", "Print", "Grommets", "H-Stake", "Acrylic", "Stand off", "Lamination",

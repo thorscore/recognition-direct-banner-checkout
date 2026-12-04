@@ -93,3 +93,33 @@ test("supported sign materials retain custom sizes and selected accessories in c
     assert.deepEqual(line.details.map(detail => detail.label), ["Stand off", "Grommets", "Lamination"], handle);
   }
 });
+
+test("Coroplast cart review displays saved stake choices without changing checkout data", async () => {
+  const source = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
+  const context = vm.createContext({ customCartReviewLines, escapeHtml: value => String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])) });
+  vm.runInContext(source.slice(source.indexOf("function renderCustomCartReview("), source.indexOf("async function handleCustomOrderCartPage(")), context);
+  for (const stake of ["Yes", "No"]) {
+    for (const delivery of ["Ship", "Pickup at 8680 Troy St., Spring Valley, CA 91977"]) {
+      const item = { summary: { title: "Coroplast / Yard Signs", quantity: 1, subtotal: stake === "Yes" ? 17.98 : 13.98 }, draftInput: {
+        tags: ["catalog-configuration", "coroplast"],
+        shippingLine: { title: delivery === "Ship" ? "Standard shipping" : "Free pickup", price: delivery === "Ship" ? "19.95" : "0.00" },
+        lineItems: [{ title: "Coroplast / Yard Signs", quantity: 1, originalUnitPriceWithCurrency: { amount: stake === "Yes" ? "17.98" : "13.98", currencyCode: "USD" }, customAttributes: [
+          attribute("Product Size", "18 in x 24 in"), attribute("Yard Stake", stake),
+          attribute("Delivery Method", delivery), attribute("Artwork", "https://example.invalid/private-original.pdf"),
+          attribute("Configuration ID", "private-test-reference"),
+        ] }],
+      } };
+      const before = JSON.stringify(item);
+      const [line] = customCartReviewLines(item);
+      assert.deepEqual(line.details.find(detail => detail.label === "Yard Stake"), { label: "Yard Stake", value: stake });
+      assert.equal(line.delivery, delivery);
+      assert.match(context.renderCustomCartReview(item), new RegExp("<dt>Yard Stake</dt><dd>" + stake + "</dd>"));
+      assert.ok(!JSON.stringify(line).includes("private-"));
+      assert.equal(JSON.stringify(item), before);
+    }
+  }
+  for (const attributes of [[], [attribute("Yard Stake", "")]]) {
+    const [line] = customCartReviewLines({ draftInput: { tags: ["coroplast"], lineItems: [{ customAttributes: attributes }] } });
+    assert.ok(!line.details.some(detail => detail.label === "Yard Stake"));
+  }
+});
