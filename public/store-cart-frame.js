@@ -31,13 +31,13 @@
   async function publishConfirmedSignAddition(data){
     try{
       diagnose('saved-sign receipt received');
-      if(page.pathname!=='/pages/custom-order-cart'||page.searchParams.get('added')!=='1')return;
-      if(window.Shopify?.designMode||['preview_theme_id','preview_key','rd_analytics_test'].some(key=>page.searchParams.has(key)))return;
-      if(!validId(id)||data.cartId!==id||!validId(data.receiptId))return;
+      if(page.pathname!=='/pages/custom-order-cart'||page.searchParams.get('added')!=='1'){diagnose('not a confirmed-add page; event skipped');return;}
+      if(window.Shopify?.designMode||['preview_theme_id','preview_key','rd_analytics_test'].some(key=>page.searchParams.has(key))){diagnose('theme preview or test excluded');return;}
+      if(!validId(id)||data.cartId!==id||!validId(data.receiptId)){diagnose('receipt/cart reference mismatch; event skipped');return;}
       const item=data.item;
-      if(!item||!signIds.has(item.item_id)||item.currency!=='USD'||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>100000)return;
-      if(!Number.isFinite(item.price)||item.price<=0||item.price>100000||!Number.isFinite(item.value)||item.value<=0||item.value>10000000)return;
-      if(Math.abs(Math.round(item.price*item.quantity*100)-Math.round(item.value*100))>1)return;
+      if(!item||!signIds.has(item.item_id)||item.currency!=='USD'||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>100000){diagnose('product or quantity validation failed');return;}
+      if(!Number.isFinite(item.price)||item.price<=0||item.price>100000||!Number.isFinite(item.value)||item.value<=0||item.value>10000000){diagnose('merchandise amount validation failed');return;}
+      if(Math.abs(Math.round(item.price*item.quantity*100)-Math.round(item.value*100))>1){diagnose('merchandise arithmetic validation failed');return;}
       if(!await privacyReady()){diagnose('privacy API unavailable; event skipped');return;}
       const shopify=window.Shopify, privacy=shopify?.customerPrivacy;
       if(privacy?.analyticsProcessingAllowed?.()!==true||privacy?.saleOfDataAllowed?.()!==true){diagnose('permission not granted; event skipped');return;}
@@ -62,7 +62,7 @@
           if(Array.isArray(latest)&&latest.every(value=>typeof value==='string'))sessionStorage.setItem(receiptKey,JSON.stringify([...new Set([...latest,key])].slice(-100)));
         }
       }finally{pendingReceipts.delete(key);}
-    }catch{} // Analytics failures must never interrupt the cart or its existing bridge.
+    }catch{diagnose('analytics unavailable; cart continues');} // Analytics failures must never interrupt the cart or its existing bridge.
   }
   window.addEventListener('message',event=>{
     if(event.origin!=='https://checkout.recognition-direct.com'||event.source!==frame.contentWindow)return;
