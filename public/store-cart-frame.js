@@ -15,8 +15,22 @@
   // Passive receipt handling: no form interception, cart mutation, delay or checkout routing.
   const receiptKey='rdSignCartReceiptsV1', pendingReceipts=new Set();
   const signIds=new Set(['10299147190568','10299147026728']);
+  const diagnose=message=>{if(page.searchParams.get('rd_tracking_debug')==='1')console.info('RD sign tracking: '+message);};
+  let privacyLoading;
+  function privacyReady(){
+    const ready=()=>typeof window.Shopify?.customerPrivacy?.analyticsProcessingAllowed==='function'&&typeof window.Shopify?.customerPrivacy?.saleOfDataAllowed==='function';
+    if(ready())return Promise.resolve(true);
+    if(typeof window.Shopify?.loadFeatures!=='function')return Promise.resolve(false);
+    if(!privacyLoading)privacyLoading=new Promise(resolve=>{
+      try{window.Shopify.loadFeatures([{name:'consent-tracking-api',version:'1.0'}],error=>resolve(!error&&ready()));}
+      catch{resolve(false);}
+    });
+    return privacyLoading;
+  }
+  diagnose('listener ready');
   async function publishConfirmedSignAddition(data){
     try{
+      diagnose('saved-sign receipt received');
       if(page.pathname!=='/pages/custom-order-cart'||page.searchParams.get('added')!=='1')return;
       if(window.Shopify?.designMode||['preview_theme_id','preview_key','rd_analytics_test'].some(key=>page.searchParams.has(key)))return;
       if(!validId(id)||data.cartId!==id||!validId(data.receiptId))return;
@@ -24,8 +38,10 @@
       if(!item||!signIds.has(item.item_id)||item.currency!=='USD'||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>100000)return;
       if(!Number.isFinite(item.price)||item.price<=0||item.price>100000||!Number.isFinite(item.value)||item.value<=0||item.value>10000000)return;
       if(Math.abs(Math.round(item.price*item.quantity*100)-Math.round(item.value*100))>1)return;
+      if(!await privacyReady()){diagnose('privacy API unavailable; event skipped');return;}
       const shopify=window.Shopify, privacy=shopify?.customerPrivacy;
-      if(privacy?.analyticsProcessingAllowed?.()!==true||privacy?.saleOfDataAllowed?.()!==true||typeof shopify.analytics?.publish!=='function')return;
+      if(privacy?.analyticsProcessingAllowed?.()!==true||privacy?.saleOfDataAllowed?.()!==true){diagnose('permission not granted; event skipped');return;}
+      if(typeof shopify.analytics?.publish!=='function'){diagnose('publisher unavailable; event skipped');return;}
       const key=data.cartId+':'+data.receiptId;
       const stored=JSON.parse(sessionStorage.getItem(receiptKey)||'[]');
       if(!Array.isArray(stored)||stored.some(value=>typeof value!=='string'))return;
@@ -39,6 +55,7 @@
           ordering_surface:'custom_catalog_cart',confirmation_source:'saved_sign_cart_v1',item_id:item.item_id,
           quantity:item.quantity,price:item.price,value:item.value,currency:item.currency
         });
+        diagnose(published===false?'publisher did not dispatch':'event dispatched to Shopify');
         // Treat a non-rejected void return as dispatched too; Shopify receipt is not GA4 delivery proof.
         if(published!==false){
           const latest=JSON.parse(sessionStorage.getItem(receiptKey)||'[]');
