@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { bannerOrderSource } from "./banner-order-source.mjs";
-import { customCartAnalyticsItem } from "./custom-cart-analytics.mjs";
+import { customCartAnalyticsItem, confirmedSignCartAddition } from "./custom-cart-analytics.mjs";
 import { customCartReviewLines } from "./custom-cart-review.mjs";
 import { storefrontCartUrl, cartFrameBridge } from "./storefront-cart.mjs";
 import { expressOneOrderSplit } from "./express-one-order-split.mjs";
@@ -2448,7 +2448,7 @@ async function handleCustomOrderCartPage(req, res, url) {
             <a class="button" href="https://recognition-direct.com/">Return to Home Page</a>
           </nav>
         </main>
-        ${embedded?cartFrameBridge(cart.id):''}
+        ${embedded?cartFrameBridge(cart.id, added ? confirmedSignCartAddition(cart) : null):''}
         ${hasEligibleBanner(cart) ? `<script>
           (async function(){
             const section = document.querySelector('[data-cart-drinkware]');
