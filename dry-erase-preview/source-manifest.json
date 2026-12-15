@@ -1,0 +1,50 @@
+{
+  "product": "dry-erase-magnet",
+  "themeId": "192504987944",
+  "source": "Current Shopify section fetched read-only on 2026-12-15; supporting snippets from existing approved local theme snapshots",
+  "sourceSha256": "f4db0a2752628ef111254a29381271c8d7bef7476cfbe0a50873c4039d1766db",
+  "sourceBytes": 104262,
+  "snippets": [
+    {
+      "name": "rd-sign-order-form",
+      "path": "work/yard-12x18-release-2026-12-11/live-before/snippets/rd-sign-order-form.liquid",
+      "sha256": "2fc601138ecc988cb97b230b978499b986881b1e933ad2f3fe6a1d13afa0cdac"
+    },
+    {
+      "name": "rd-delivery-options",
+      "path": "work/yard-12x18-release-2026-12-11/live-before/snippets/rd-delivery-options.liquid",
+      "sha256": "03754789ed6652690a332997d402aee69d24b33a8ac68c77724290910f40f2c8"
+    },
+    {
+      "name": "rd-sign-order-styles",
+      "path": "work/sign-gallery-review-2026-12-10/theme/snippets/rd-sign-order-styles.liquid",
+      "sha256": "00caa32b121c7fc570d1e2c251af7d5e80d9e2a55c25eb0a1e3c097f36d0eb56"
+    },
+    {
+      "name": "rd-dry-erase-guide",
+      "path": "work/yard-12x18-preview-2026-12-10/validation-context/snippets/rd-dry-erase-guide.liquid",
+      "sha256": "9c9c76e45024f0af8837e61986a1e5d354bbbce8080a17378a5270cf234844d2"
+    },
+    {
+      "name": "rd-stand-price-guard",
+      "path": "work/yard-12x18-preview-2026-12-10/validation-context/snippets/rd-stand-price-guard.liquid",
+      "sha256": "829ebedaa8fa3b6419176f6b0fefa00c4747892f43fb0c9e5361ff05fe8aa095"
+    },
+    {
+      "name": "rd-sign-buy-review",
+      "path": "work/sign-size-guide-review-2026-12-09/theme/snippets/rd-sign-buy-review.liquid",
+      "sha256": "5806bb357d8de6a2089f39aa7d60183a65e978105b18064d2277b52435c16926"
+    },
+    {
+      "name": "rd-sign-design-link",
+      "path": "work/sign-buying-review-2026-12-03/theme/snippets/rd-sign-design-link.liquid",
+      "sha256": "0435c28b82f0252b7fe62b3083c4356a09c6ba058d7fb015a5416ec1da807662"
+    }
+  ],
+  "changes": [
+    "Only preview origin substituted in rendered product template",
+    "Staged Dry Erase Magnet minimum asset loaded",
+    "Isolated backend supplies five exact corner choices"
+  ],
+  "checkoutBoundary": "Saved-cart handoff only. Actual Shopify payment replaced by read-only private review; no Shopify credentials or orders."
+}
