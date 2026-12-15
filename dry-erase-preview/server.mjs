@@ -65,7 +65,10 @@ createServer(async(req,res)=>{
    const c=await cart(url.searchParams.get('id'));const items=await evidence(c);
    let subtotal=0;
    const rows=items.map(item=>{subtotal+=Number(item.unitPrice.amount)*item.quantity;return '<section class="review"><h2>'+esc(item.title)+'</h2><dl><dt>Quantity</dt><dd>'+item.quantity+'</dd>'+item.attributes.filter(a=>['Product Size','Corner Style','Corner Radius','Material','Lamination'].includes(a.key)).map(a=>'<dt>'+esc(a.key)+'</dt><dd>'+esc(a.value)+'</dd>').join('')+'<dt>Unit price</dt><dd>$'+Number(item.unitPrice.amount).toFixed(2)+'</dd></dl></section>';}).join('');
-   const pickup=items.every(i=>String(i.deliveryMethod).includes('pickup'));
+   const pickup=items.every(i=>String(i.deliveryMethod).toLowerCase().includes('pickup'));
+   const shippingAmount=Math.max(0,...items.map(i=>Number(i.shipping?.priceWithCurrency?.amount??0)));
+   if(pickup&&shippingAmount!==0)throw Error('Pickup must remain free');
+   if(!pickup&&shippingAmount!==19.95)throw Error('Unexpected test shipping amount');
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});return res.end(wrap('<main><h1>Private checkout handoff review</h1><p>The real saved cart reached the payment handoff. This isolated preview replaces Shopify payment with this read-only review; no Shopify checkout or order is created.</p>'+rows+'<section class="review"><h2>Order summary</h2><p>Products: $'+subtotal.toFixed(2)+'</p><p>'+ (pickup?'Free pickup · 8680 Troy St., Spring Valley, CA 91977 · $0.00':'Standard shipping · lower 48 + DC · $19.95 once per order')+'</p><p>Tax is calculated by Shopify at actual checkout. Preview markup: $0; handling: $0.</p><p>Artwork and exact radius remain in the isolated production record. A PDF proof is required before production.</p><a href="/private-evidence?cart='+esc(c.id)+'">Inspect saved radius and production handoff</a><a href="/products/dry-erase-magnet">Test another configuration</a><p><strong>Stopped before payment. No payment button is available.</strong></p></section></main>'));
   }
   const permitted=(req.method==='GET'&&['/api/catalog-product','/custom-order-cart'].includes(url.pathname))||
