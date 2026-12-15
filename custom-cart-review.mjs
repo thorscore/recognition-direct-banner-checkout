@@ -37,7 +37,7 @@ export function customCartReviewLines(item) {
       quantity: line.quantity || 1,
       size: value("Product Size") || value("Size") || value("Badge Size"),
       delivery: value("Delivery Method") || orderDelivery,
-      details: attributes.filter(({ key, value }) => value && (REVIEW_FIELDS.has(key) || UPLOAD_FIELDS.has(key)))
+      details: attributes.filter(({ key, value }) => value && (REVIEW_FIELDS.has(key) || UPLOAD_FIELDS.has(key) || tags.includes("dry-erase-magnet") && key === "Corner Radius"))
         .map(({ key, value }) => ({ label: key, value: UPLOAD_FIELDS.has(key) ? "Attached" : String(value) })),
     };
   });

@@ -1,3 +1,5 @@
+import { assertDryEraseMagnetCartSizes } from "./catalog-size-validation.mjs";
+
 export const SPRING_VALLEY_PICKUP_LABEL = "Pickup at 8680 Troy St., Spring Valley, CA 91977";
 const BANNER_METHODS = new Set(["ship", "pickup-la-mesa", "pickup-pine-valley"]);
 const OTHER_METHODS = new Set(["ship", "pickup-spring-valley"]);
@@ -11,6 +13,7 @@ export function validateDeliveryMethod(value, is13ozBanner = false) {
 }
 
 export function assertCartDelivery(items) {
+  assertDryEraseMagnetCartSizes(items);
   const methods = new Set();
   for (const item of items || []) {
     const tags = item.draftInput?.tags || [];

@@ -15,6 +15,7 @@ import { storefrontCartUrl, cartFrameBridge } from "./storefront-cart.mjs";
 import { expressOneOrderSplit } from "./express-one-order-split.mjs";
 import { assertCartDelivery, SPRING_VALLEY_PICKUP_LABEL, validateDeliveryMethod } from "./delivery-policy.mjs";
 import { createCatalogQuoteHandler } from "./catalog-quotes.mjs";
+import { dryEraseDimensions, dryEraseCorner, DRY_ERASE_CORNER_OPTIONS } from "./catalog-size-validation.mjs";
 import { awardShoppingPageHtml } from "./award-shopping.mjs";
 import { serveAwardSitemap } from "./award-sitemap.mjs";
 import { serveBadgeProductionAsset } from "./badge-production-assets.mjs";
@@ -1347,17 +1348,27 @@ async function catalogUnitPrice(product, quantity, input) {
 function buildCatalogQuoteInput(product, quantity, rawValues, formData) {
   const verifiedStand = verifiedRetractableOptions(product, field(formData, "rd_stand_options"));
   const normalize = (values) => normalizeCatalogValues(product, values, verifiedStand);
-  let values = normalize({ ...defaultCatalogValues(product), ...rawValues });
+  const corner = productHandle(product.url) === "dry-erase-magnet" ? dryEraseCorner(rawValues.cornerstyle) : null;
+  let values = normalize({ ...defaultCatalogValues(product), ...rawValues, ...(corner ? { cornerstyle: corner.supplierStyle } : {}) });
   const hasSize = (product.attrs?.attrs || []).some((attr) => attr.component === "size");
   if (hasSize) {
     const width = readPositiveNumber(formData.get("width"), "Width");
     const height = readPositiveNumber(formData.get("height"), "Height");
-    const units = field(formData, "units") === "inches" ? "inches" : "feet";
-    const inchesWide = units === "inches" ? width : width * 12;
-    const inchesHigh = units === "inches" ? height : height * 12;
+    let units = field(formData, "units") === "inches" ? "inches" : "feet";
+    let inchesWide = units === "inches" ? width : width * 12;
+    let inchesHigh = units === "inches" ? height : height * 12;
+    if (productHandle(product.url) === "dry-erase-magnet") {
+      ({ inchesWide, inchesHigh } = dryEraseDimensions(width, height, field(formData, "units") || "feet"));
+      if (!["feet", "inches"].includes(field(formData, "units") || "feet")) {
+        units = "inches";
+        values._size = `${inchesWide}x${inchesHigh}`;
+        values = normalize(applyCatalogActions(product, values));
+        return { values, width: inchesWide, height: inchesHigh, units, squareFeetEach: (inchesWide * inchesHigh) / 144, corner };
+      }
+    }
     values._size = `${inchesWide}x${inchesHigh}`;
     values = normalize(applyCatalogActions(product, values));
-    return { values, width, height, units, squareFeetEach: (inchesWide * inchesHigh) / 144 };
+    return { values, width, height, units, squareFeetEach: (inchesWide * inchesHigh) / 144, ...(corner ? { corner } : {}) };
   }
   return { values: normalize(applyCatalogActions(product, values)), width: 0, height: 0, units: "feet", squareFeetEach: 0 };
 }
@@ -1398,7 +1409,7 @@ async function handleCatalogProduct(req, res, url) {
       label: catalogAttributeLabel(product, attr),
       component: attr.component || "select",
       visible: attr.visible || null,
-      options: (attr.options || [])
+      options: (handle === "dry-erase-magnet" && attr.key === "cornerstyle" ? DRY_ERASE_CORNER_OPTIONS : attr.options || [])
         .filter((option) => option.visible !== false && option.label)
         .filter((option) => option.component !== "option_group")
         .filter((option) => !catalogOptionIsHidden(product, attr, option, verifiedStand))
@@ -2729,7 +2740,8 @@ async function handleCatalogCheckout(req, res) {
     attribute("Original Catalog URL", `https://recognition-direct.bs.run${product.url}`),
     attribute("Product Size", squareFeetEach > 0 ? `${width} ${unitLabel} x ${height} ${unitLabel}` : ""),
     attribute("Square Footage Each", squareFeetEach > 0 ? `${squareFeetEach.toFixed(2)} sq ft` : ""),
-    ...selectedCatalogAttributes(product, values),
+    ...selectedCatalogAttributes(product, values).filter(item => !input.corner || item.key !== "Corner Style"),
+    ...(input.corner ? [attribute("Corner Style", input.corner.style), attribute("Corner Radius", input.corner.exactRadius)] : []),
     attribute("Delivery Method", deliveryMethod),
     attribute("Need-by Date", field(formData, "need_by")),
     attribute("Phone", field(formData, "phone")),
@@ -2755,6 +2767,7 @@ async function handleCatalogCheckout(req, res) {
     artworkUrl,
     bannerArtworkUrls,
     aiDesignPrompt,
+    ...(input.corner ? { dryEraseMagnet: { cornerStyle: input.corner.style, cornerRadiusInches: input.corner.radiusInches, cornerRadius: input.corner.exactRadius, width, height, units } } : {}),
     ...(orderSource ? { orderSource: orderSource.tag } : {}),
   };
   await writeFile(join(ORDER_DIR, `${orderRecord.id}.json`), JSON.stringify(orderRecord, null, 2));
