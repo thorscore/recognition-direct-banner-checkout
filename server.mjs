@@ -7,7 +7,7 @@ import {syncCartRecords} from "./shipping/cart-records.mjs";
 import {verifyQuotedCheckout} from "./shipping/verify-checkout.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { bannerOrderSource } from "./banner-order-source.mjs";
 import { customCartAnalyticsItem, confirmedSignCartAddition } from "./custom-cart-analytics.mjs";
 import { customCartReviewLines } from "./custom-cart-review.mjs";
@@ -2081,6 +2081,10 @@ async function addCustomOrderToCart(req, res, orderRecord, draftInput, summary =
     draftInput.tags.push(BANNER_DRINKWARE_SOURCE);
     draftInput.lineItems[0].customAttributes.push({ key: "Order Source", value: BANNER_DRINKWARE_SOURCE });
   }
+  if (summary.useContact && !cart.items.length && !cart.shippingContactEntry) {
+    const { name, email, company, phone } = orderRecord;
+    cart.shippingContactEntry = { name, email, company, phone };
+  }
   const cartItemId = randomUUID();
   const itemSummary = {
     title: summary.title || draftInput.lineItems?.[0]?.title || "Custom item",
@@ -3563,6 +3567,68 @@ async function handlePolarCamelPrice(req, res) {
   }, corsHeaders(req));
 }
 
+const coatedRingneck30 = sku => /^LTM73(?:0[2-9]|1[0-9]|5[2-9]|6[0-9])$/.test(sku);
+function ringneck30Title(sku) {
+  return "Polar Camel 30 oz. Ringneck Tumbler with " + (/^LTM73[56]/.test(sku) ? "Slider" : "Standard") + " Lid";
+}
+function ringneck30Option(variant) {
+  const label = {
+    LTM7302: "All Black", LTM7352: "All Black", LTM7304: "Royal Blue",
+    LTM7316: "Black · silver rim", LTM7366: "Black · silver rim",
+  }[variant.sku];
+  return label ? { ...variant, optionValue: label } : variant;
+}
+function ringneck30CatalogLabel(product) {
+  const sample = product.variants.find(v => coatedRingneck30(v.sku));
+  if (!sample) return product;
+  return { ...product, title: ringneck30Title(sample.sku), variants: product.variants.map(ringneck30Option) };
+}
+
+async function ringneck30Attachment(form, variant) {
+  const { sku, optionValue } = variant;
+  const sides = field(form, "rd30_sides", 10);
+  if (!sides) return null;
+  const file = form.get("artwork");
+  if (!["1", "2"].includes(sides) || !file?.size || file.size > 48 * 1024 * 1024 ||
+      file.type !== "application/pdf" || file.name !== "RD-" + sku + "-design.pdf" ||
+      form.getAll("artwork").length !== 1) {
+    throw new Error("Attach the design for the selected tumbler color and lid again.");
+  }
+  // The designer exports one actual-size engraving page per selected side.
+  // Validate the embedded selection before attaching a reference to a cart line.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const loading = getDocument({ data: bytes, isEvalSupported: false, stopAtErrors: true, disableFontFace: true, useSystemFonts: false });
+  try {
+    const doc = await loading.promise;
+    const labels = sides === "2" ? ["Front", "Back"] : ["Front"];
+    const pages = await doc.getPageLabels();
+    if (doc.numPages !== labels.length || !labels.every((s, i) => pages?.[i] === s)) throw new Error("Faces");
+    const embedded = await doc.getAttachmentContent("design.json");
+    if (!embedded?.length || embedded.length > 2 * 1024 * 1024) throw new Error("Manifest");
+    const { product: pick, physicalLayout: layout } = JSON.parse(new TextDecoder().decode(embedded));
+    const lid = ringneck30Title(sku).endsWith("Slider Lid") ? "Slider lid" : "Standard lid";
+    const guide = ["LTM7302", "LTM7352"].includes(sku) ? "jds-f642e44300aab50633-engraving-sides" : "jds-9cf9efec9cc6bc1a65-engraving-sides";
+    if (pick.sku !== sku || pick.name !== "30 oz Polar Camel tumbler · " + lid || pick.color !== optionValue ||
+        pick.decoration !== "Engraving" || pick.engraving?.length !== labels.length || layout.guide !== guide ||
+        layout.scale !== 1 || layout.units !== "pt" || layout.pointsPerInch !== 72 || layout.sheets.length !== labels.length) throw new Error("Model");
+    for (const [i, side] of labels.entries()) {
+      const sheet = layout.sheets[i], page = await doc.getPage(i + 1);
+      const [x, y, right, top] = page.view;
+      const correct = (a, b) => Number.isFinite(a) && Math.abs(a - b) < 0.01;
+      if (page.rotate || page.userUnit !== 1 || pick.engraving[i] !== side || sheet.position !== side ||
+          !correct(right - x, 422.99) || !correct(top - y, 255.39) ||
+          !correct(sheet.width, right - x) || !correct(sheet.height, top - y)) throw new Error("Page");
+    }
+  } catch {
+    throw new Error("Attach the design for the selected tumbler color, lid and engraving sides again.");
+  } finally {
+    await loading.destroy();
+  }
+  return { sides: sides === "2" ? "Front and back" : "Front only", sha256, reference: sha256.slice(0, 8).toUpperCase() };
+}
+
 async function handlePolarCamelCheckout(req, res) {
   const origin = req.headers.origin || "";
   if (origin && !ALLOWED_ORIGINS.has(origin)) return json(res, 403, { error: "Origin is not allowed." });
@@ -3572,7 +3638,14 @@ async function handlePolarCamelCheckout(req, res) {
   const email = field(formData, "email", 320);
   if (!email || !email.includes("@")) throw new Error("Enter a valid email address.");
   const input = buildPolarCamelInput(formData);
-  const { product, variant, quantity, tier, unitPrice, totalPrice } = input;
+  const { quantity, tier, unitPrice, totalPrice } = input;
+  const coated30 = coatedRingneck30(input.variant.sku);
+  const ringneck30 = coated30 || ["LTM7301", "LTM7351"].includes(input.variant.sku);
+  const product = ringneck30 ? { ...input.product, title: ringneck30Title(input.variant.sku) } : input.product;
+  const variant = coated30 ? ringneck30Option(input.variant) : input.variant;
+  const orderForm30 = ringneck30 && field(formData, "rd30_source") === "design-center";
+  const designer30 = orderForm30 && coated30;
+  const artwork30 = designer30 ? await ringneck30Attachment(formData, variant) : null;
   const nativeLaunchRequested=field(formData,'rd_tumbler_flow')==='20oz-v1';
   const nativeTumblerLaunch=nativeLaunchRequested?tumblerPrivate?.authorizeLaunchSave({sku:variant.sku,quantity,email}):null;
   if(nativeLaunchRequested&&!nativeTumblerLaunch)return json(res,409,{error:'This checkout is paused. Use regular ordering.'},corsHeaders(req));
@@ -3591,6 +3664,10 @@ async function handlePolarCamelCheckout(req, res) {
     attribute("Pricing Tier", tier.label),
     attribute("Personalization Text", field(formData, "personalization_text", 5000)),
     attribute("Personalization File", personalizationFileUrl),
+    ...(artwork30 ? [
+      attribute("Engraving sides", artwork30.sides),
+      attribute("Artwork reference", artwork30.reference),
+    ] : []),
     attribute("Logo / Artwork", artworkUrl),
     attribute("Delivery Method", deliveryMethod),
     attribute("Need-by Date", field(formData, "need_by")),
@@ -3606,6 +3683,7 @@ async function handlePolarCamelCheckout(req, res) {
     createdAt: new Date().toISOString(),
     type: "polar-camel-order",
     ...(nativeTumblerLaunch?{nativeTumblerLaunch}:{}),
+    ...(artwork30 ? { designCenter: artwork30 } : {}),
     sku: variant.sku,
     productTitle: product.title,
     optionValue: variant.optionValue,
@@ -3657,6 +3735,8 @@ async function handlePolarCamelCheckout(req, res) {
 
   return await addCustomOrderToCart(req, res, orderRecord, draftInput, {
     title: `${product.title} - ${variant.optionValue}`,
+    ...(orderForm30 ? { useContact: true } : {}),
+    ...(artwork30 ? { description: artwork30.sides + " · Design " + artwork30.reference } : {}),
     quantity,
     totalPrice,
     deliveryMethod,
@@ -4664,7 +4744,7 @@ function polarCamelDefaultVariant(product, index = 0) {
 }
 
 function polarCamelPageHtml(categorySlug = "") {
-  const products = polarCamelProducts;
+  const products = polarCamelProducts.map(ringneck30CatalogLabel);
   const activeCategory = POLAR_CAMEL_CATEGORY_BY_ID.get(String(categorySlug || "").toLowerCase()) || null;
   const activeCategoryId = activeCategory?.id || "";
   const visibleProducts = activeCategoryId ? products.filter((product) => product.categoryId === activeCategoryId) : products;
