@@ -4685,7 +4685,7 @@ function polarCamelCardsHtml(products, activeHandle = "") {
       .map((variant) => `<b>${escapeHtml(variant.optionValue || variant.sku)}</b>`)
       .join("");
     const moreOptions = variantCount > 6 ? `<b>+${variantCount - 6} more</b>` : "";
-    return `
+    const card = `
       <button class="product-card${product.handle === activeHandle ? " active" : ""}" type="button" data-handle="${escapeHtml(product.handle)}" data-category="${escapeHtml(category.id)}">
         <img src="${escapeHtml(cardImage)}" alt="${escapeHtml(defaultVariant?.title || product.title)}" loading="lazy">
         <strong>${escapeHtml(product.title)}</strong>
@@ -4693,6 +4693,13 @@ function polarCamelCardsHtml(products, activeHandle = "") {
         <span class="option-preview">${visibleOptions}${moreOptions}</span>
         <em>Starts at $${startingPrice.toFixed(2)} each</em>
       </button>`;
+    if (!defaultVariant?.designer30Url) return card;
+    const choices = product.variants.filter(v => v.designer30Url).length;
+    const each = polarCamelTier(defaultVariant, 1).unitPrice.toFixed(2);
+    return `<div class="ringneck-choice">${card}
+      <a class="ringneck-design" href="${escapeHtml(defaultVariant.designer30Url)}" target="_top" rel="noopener"
+         aria-label="Design Online · ${escapeHtml(product.title)} · $${each} for one">Design Online<small>${choices} colors · $${each} for one</small></a>
+    </div>`;
   }).join("");
 }
 
@@ -4744,7 +4751,13 @@ function polarCamelDefaultVariant(product, index = 0) {
 }
 
 function polarCamelPageHtml(categorySlug = "") {
-  const products = polarCamelProducts.map(ringneck30CatalogLabel);
+  const products = polarCamelProducts.map((product) => {
+    const labeled = ringneck30CatalogLabel(product);
+    if (labeled === product) return product;
+    return { ...labeled, variants: labeled.variants.map((variant) => coatedRingneck30(variant.sku)
+      ? { ...variant, designer30Url: "https://recognition-direct.com/pages/polar-camel?view=rd-30-colors&sku=" + variant.sku }
+      : variant) };
+  });
   const activeCategory = POLAR_CAMEL_CATEGORY_BY_ID.get(String(categorySlug || "").toLowerCase()) || null;
   const activeCategoryId = activeCategory?.id || "";
   const visibleProducts = activeCategoryId ? products.filter((product) => product.categoryId === activeCategoryId) : products;
@@ -4791,6 +4804,14 @@ function polarCamelPageHtml(categorySlug = "") {
     textarea{min-height:112px;resize:vertical}
     .product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:760px;overflow:auto;padding-right:4px}
     .product-card{display:grid;gap:8px;align-content:start;width:100%;min-height:242px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px;text-align:left;cursor:pointer}
+    .ringneck-choice{display:flex;flex-direction:column;gap:6px;min-width:0}
+    .ringneck-choice .product-card{flex:1}
+    .ringneck-design{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;border-radius:6px;padding:10px 8px;background:var(--blue);color:#fff;font-size:15px;font-weight:700;text-decoration:none}
+    [data-ringneck-design]{margin-top:14px}
+    .ringneck-choice .ringneck-design{flex-direction:column;gap:2px}
+    .ringneck-design small{font-size:12px;line-height:1.3;font-weight:500}
+    .ringneck-design:hover{background:#203f94}
+    .ringneck-design:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
     .product-card:hover,.product-card.active{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
     .product-card img{display:block;width:100%;height:128px;object-fit:contain;background:#f8fafc;border-radius:4px}
     .product-card strong{font-size:14px;line-height:1.2}
@@ -4866,6 +4887,10 @@ function polarCamelPageHtml(categorySlug = "") {
               <label for="variant_select" data-variant-label>${escapeHtml(first?.optionName || "Option")}</label>
               <select id="variant_select" data-variant-select></select>
               <div class="variant-picks" data-variant-picks aria-label="Available colors and options"></div>
+              <div data-ringneck-design hidden>
+                <a class="ringneck-design" target="_top" rel="noopener">Design Online</a>
+                <p class="note">Your color and lid carry over. Add artwork and order details in the designer, or use the form below.</p>
+              </div>
             </div>
             <div>
               <label for="order_quantity">Quantity</label>
@@ -4948,6 +4973,31 @@ function polarCamelPageHtml(categorySlug = "") {
     const search = document.querySelector('[data-search]');
     const typeFilter = document.querySelector('[data-type-filter]');
     const selectedPanel = document.querySelector('.selected');
+    const designPanel = document.querySelector('[data-ringneck-design]');
+    const designLink = designPanel.querySelector('a');
+    const designCards = [...document.querySelectorAll('.ringneck-choice')].map(group => {
+      const link = group.querySelector('a');
+      const image = group.querySelector('img');
+      return { link, image, src: image.src, alt: image.alt, handle: group.querySelector('[data-handle]').dataset.handle, original: link.href };
+    });
+    function updateDesigner() {
+      const url = selectedVariant.designer30Url;
+      designPanel.hidden = !url;
+      if (url) {
+        designLink.href = url;
+        designLink.textContent = 'Design Online · ' + selectedVariant.optionValue;
+      } else {
+        designLink.removeAttribute('href');
+      }
+      for (const card of designCards) {
+        const selected = card.handle === selectedProduct.handle;
+        const src = selected ? selectedVariant.thumbnail || selectedVariant.image || card.src : card.src;
+        if (card.image.src !== src) card.image.src = src;
+        card.image.alt = selected ? selectedVariant.title || card.alt : card.alt;
+        card.link.hidden = selected && !url;
+        card.link.href = selected && url ? url : card.original;
+      }
+    }
     let selectedProduct = products.find((product) => product.handle === initialHandle) || products[0];
     let selectedVariant = defaultVariantForProduct(selectedProduct, 0);
 
@@ -5036,6 +5086,7 @@ function polarCamelPageHtml(categorySlug = "") {
       variantPicks.querySelectorAll('[data-sku]').forEach((button) => button.classList.toggle('active', button.dataset.sku === selectedVariant.sku));
       preview.src = selectedVariant.image || selectedProduct.image;
       preview.alt = selectedVariant.title || selectedProduct.title;
+      updateDesigner();
       selectedDescription.textContent = selectedVariant.description || selectedProduct.description || '';
       renderTiers(selectedVariant);
       updatePrice();
@@ -5075,7 +5126,7 @@ function polarCamelPageHtml(categorySlug = "") {
         const product = products.find((entry) => entry.handle === card.dataset.handle);
         const variants = (product.variants || []).map((variant) => [variant.sku, variant.optionValue, variant.title].join(' ')).join(' ');
         const haystack = [product.title, product.type, product.handle, product.categoryId, variants].join(' ').toLowerCase();
-        card.hidden = (selectedCategory && product.categoryId !== selectedCategory) || (term && !haystack.includes(term));
+        (card.closest('.ringneck-choice') || card).hidden = (selectedCategory && product.categoryId !== selectedCategory) || (term && !haystack.includes(term));
       });
       sendHeight();
     }
@@ -5084,10 +5135,15 @@ function polarCamelPageHtml(categorySlug = "") {
       window.location.href = category ? '/polar-camel/' + category : '/polar-camel';
     }
     function sendHeight() {
-      window.parent?.postMessage({ type: 'rd-polar-camel-height', height: document.documentElement.scrollHeight }, '*');
+      window.parent?.postMessage({ type: 'rd-polar-camel-height', height: document.body.offsetHeight }, '*');
     }
     cards.forEach((card) => card.addEventListener('click', () => selectProduct(card.dataset.handle, true)));
     variantSelect.addEventListener('change', () => selectVariant(variantSelect.value));
+    document.querySelectorAll('.ringneck-design').forEach(link => link.addEventListener('click', () => {
+      const changed = [...form.querySelectorAll('input:not([type=hidden]), textarea, select[name=delivery_method]')]
+        .some(field => field.tagName === 'SELECT' ? field.selectedIndex > 0 : field.value !== field.defaultValue);
+      link.target = changed ? '_blank' : '_top';
+    }));
     form.elements.order_quantity.addEventListener('input', updatePrice);
     search.addEventListener('input', filterProducts);
     typeFilter.addEventListener('change', navigateToCategory);
