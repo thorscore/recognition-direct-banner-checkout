@@ -1,3 +1,4 @@
+import { bottle32Attachment } from "./bottle32-design.mjs";
 import { createServer } from "node:http";
 import {shippingReleaseConfig} from "./shipping/release-config.mjs";
 import {createQuotedCartDraft} from "./shipping/pickup-checkout.mjs";
@@ -3642,10 +3643,11 @@ async function handlePolarCamelCheckout(req, res) {
   const coated30 = coatedRingneck30(input.variant.sku);
   const ringneck30 = coated30 || ["LTM7301", "LTM7351"].includes(input.variant.sku);
   const product = ringneck30 ? { ...input.product, title: ringneck30Title(input.variant.sku) } : input.product;
-  const variant = coated30 ? ringneck30Option(input.variant) : input.variant;
+  const bottle32 = await bottle32Attachment(formData, input);
+  const variant = bottle32 ? { ...input.variant, optionValue: bottle32.option } : coated30 ? ringneck30Option(input.variant) : input.variant;
   const orderForm30 = ringneck30 && field(formData, "rd30_source") === "design-center";
   const designer30 = orderForm30 && coated30;
-  const artwork30 = designer30 ? await ringneck30Attachment(formData, variant) : null;
+  const designArtwork = designer30 ? await ringneck30Attachment(formData, variant) : bottle32;
   const nativeLaunchRequested=field(formData,'rd_tumbler_flow')==='20oz-v1';
   const nativeTumblerLaunch=nativeLaunchRequested?tumblerPrivate?.authorizeLaunchSave({sku:variant.sku,quantity,email}):null;
   if(nativeLaunchRequested&&!nativeTumblerLaunch)return json(res,409,{error:'This checkout is paused. Use regular ordering.'},corsHeaders(req));
@@ -3664,9 +3666,10 @@ async function handlePolarCamelCheckout(req, res) {
     attribute("Pricing Tier", tier.label),
     attribute("Personalization Text", field(formData, "personalization_text", 5000)),
     attribute("Personalization File", personalizationFileUrl),
-    ...(artwork30 ? [
-      attribute("Engraving sides", artwork30.sides),
-      attribute("Artwork reference", artwork30.reference),
+    ...(bottle32 ? [attribute("Lid", bottle32.lid), attribute("Decoration", bottle32.finish), attribute("Bottle variant", bottle32.variantId)] : []),
+    ...(designArtwork ? [
+      attribute("Engraving sides", designArtwork.sides),
+      attribute("Artwork reference", designArtwork.reference),
     ] : []),
     attribute("Logo / Artwork", artworkUrl),
     attribute("Delivery Method", deliveryMethod),
@@ -3683,7 +3686,7 @@ async function handlePolarCamelCheckout(req, res) {
     createdAt: new Date().toISOString(),
     type: "polar-camel-order",
     ...(nativeTumblerLaunch?{nativeTumblerLaunch}:{}),
-    ...(artwork30 ? { designCenter: artwork30 } : {}),
+    ...(designArtwork ? { designCenter: designArtwork } : {}),
     sku: variant.sku,
     productTitle: product.title,
     optionValue: variant.optionValue,
@@ -3735,8 +3738,8 @@ async function handlePolarCamelCheckout(req, res) {
 
   return await addCustomOrderToCart(req, res, orderRecord, draftInput, {
     title: `${product.title} - ${variant.optionValue}`,
-    ...(orderForm30 ? { useContact: true } : {}),
-    ...(artwork30 ? { description: artwork30.sides + " · Design " + artwork30.reference } : {}),
+    ...(orderForm30 || bottle32 ? { useContact: true } : {}),
+    ...(designArtwork ? { description: (bottle32 ? "Flip lid · " + variant.sku + " · " : "") + designArtwork.sides + " · Design " + designArtwork.reference } : {}),
     quantity,
     totalPrice,
     deliveryMethod,
