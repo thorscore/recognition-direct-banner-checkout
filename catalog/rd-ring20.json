@@ -1,0 +1,722 @@
+{
+  "LTM7202": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "All Black",
+    "lid": "Standard lid",
+    "guide": "jds-b20f0d018c9f36ecb3-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        318.847504
+      ],
+      [
+        365.790967,
+        320.369489
+      ]
+    ],
+    "component": "LTM7202",
+    "original": "Black",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7203": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Red",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7203",
+    "original": "Red",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7204": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Royal Blue",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7204",
+    "original": "Blue",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7205": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Pink",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7205",
+    "original": "Pink",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7206": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Teal",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7206",
+    "original": "Teal",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7207": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Light Blue",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7207",
+    "original": "Light Blue",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7208": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Light Purple",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7208",
+    "original": "Light Purple",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7209": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Purple",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7209",
+    "original": "Purple",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7210": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Dark Gray",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7210",
+    "original": "Dark Gray",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7211": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Navy Blue",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7211",
+    "original": "Navy Blue",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7212": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Orange",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7212",
+    "original": "Orange",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7213": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Maroon",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7213",
+    "original": "Maroon",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7214": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "White",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7214",
+    "original": "White",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7215": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Green",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7215",
+    "original": "Green",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7216": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Black · silver rim",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7216",
+    "original": "Black 2",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7217": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Yellow",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7217",
+    "original": "Yellow",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7218": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Coral",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7218",
+    "original": "Coral",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7219": {
+    "name": "Polar Camel 20 oz Ringneck · Standard lid",
+    "title": "Olive Green",
+    "lid": "Standard lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7219",
+    "original": "Olive Green",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-logo-lid"
+  },
+  "LTM7252": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "All Black",
+    "lid": "Slider lid",
+    "guide": "jds-b20f0d018c9f36ecb3-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        318.847504
+      ],
+      [
+        365.790967,
+        320.369489
+      ]
+    ],
+    "component": "LTM7252",
+    "original": "Black",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7253": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Red",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7253",
+    "original": "Red",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7254": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Royal Blue",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7254",
+    "original": "Royal Blue",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7255": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Pink",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7255",
+    "original": "Pink",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7256": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Teal",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7256",
+    "original": "Teal",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7257": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Light Blue",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7257",
+    "original": "Light Blue",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7258": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Light Purple",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7258",
+    "original": "Light Purple",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7259": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Purple",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7259",
+    "original": "Purple",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7260": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Dark Gray",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7260",
+    "original": "Dark Gray",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7261": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Navy Blue",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7261",
+    "original": "Navy Blue",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7262": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Orange",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7262",
+    "original": "Orange",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7263": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Maroon",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7263",
+    "original": "Maroon",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7264": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "White",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7264",
+    "original": "White",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7265": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Green",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7265",
+    "original": "Green",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7266": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Black · silver rim",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7266",
+    "original": "Black 2",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7267": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Yellow",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7267",
+    "original": "Yellow",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7268": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Coral",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7268",
+    "original": "Coral",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  },
+  "LTM7269": {
+    "name": "Polar Camel 20 oz Ringneck · Slider lid",
+    "title": "Olive Green",
+    "lid": "Slider lid",
+    "guide": "jds-562e9e4887b863d9a5-engraving-sides",
+    "review": false,
+    "points": [
+      [
+        361.13999,
+        278.669299
+      ],
+      [
+        365.790967,
+        279.999487
+      ]
+    ],
+    "component": "LTM7269",
+    "original": "Olive Green",
+    "handle": "polar-camel-20-oz-ringneck-tumbler-with-slider-lid"
+  }
+}

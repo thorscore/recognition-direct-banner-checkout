@@ -5,6 +5,14 @@ const bottles=JSON.parse(readFileSync(new URL('./catalog/rd-pc-designer.json',im
 const bad=()=>{throw Error('Check the 32 oz bottle color and engraving sides. Reattach the matching design before adding it to your cart.')};
 const single=(form,key)=>form.getAll(key).length===1?form.get(key):bad();
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<.00001;
+export function catalogBottleDesigner(product){
+  if(product.handle!=='polar-camel-32-oz-water-bottle')return product;
+  return {...product,variants:product.variants.map(v=>{
+    const item=Object.hasOwn(bottles,v.sku)&&bottles[v.sku];
+    if(!item||item.review||item.original!==v.optionValue||!/^\d+$/.test(item.variantId))return v;
+    return {...v,optionValue:item.title,designerUrl:'https://recognition-direct.com/products/personalized-32-oz-polar-camel-water-bottle?variant='+item.variantId+'#rd-design-'+v.sku};
+  })};
+}
 export async function bottle32Attachment(form,{variant,product,quantity}) {
   const fields=['rd32_source','rd32_sides','rd32_variant'];
   const online=fields.some(k=>form.has(k));
