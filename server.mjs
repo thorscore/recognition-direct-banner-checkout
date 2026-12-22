@@ -1,3 +1,4 @@
+import {familyCatalog,familyAttachment,familyRequested,familyItems} from "./rd-pc-designer.mjs";
 import {bottleSizes,waterCatalog,waterAttachment,waterRequested} from "./water-design.mjs";
 import {ring20,ring20Requested,ring20Attachment,ring20Title,ring20Catalog} from "./ring20-design.mjs";
 import { bottle32Attachment, catalogBottleDesigner } from "./bottle32-design.mjs";
@@ -3644,17 +3645,19 @@ async function handlePolarCamelCheckout(req, res) {
   const { quantity, tier, unitPrice, totalPrice } = input;
   const coated30 = coatedRingneck30(input.variant.sku);
   const ringneck30 = coated30 || ["LTM7301", "LTM7351"].includes(input.variant.sku);
+  const familyArt = await familyAttachment(formData, input);
+  const family = familyArt || familyRequested(formData) ? familyItems[input.variant.sku] : null;
   const waterArt = await waterAttachment(formData, input);
   const waterChoice = (waterArt || waterRequested(formData)) ? bottleSizes[input.variant.sku] : null;
   const orderForm20 = ring20Requested(formData);
   const art20 = await ring20Attachment(formData, input);
   const coated20 = Object.hasOwn(ring20,input.variant.sku);
-  const product = coated20 ? { ...input.product, title: ring20Title(input.variant.sku) } : ringneck30 ? { ...input.product, title: ringneck30Title(input.variant.sku) } : input.product;
+  const product = family ? { ...input.product, title:family.name, optionName:family.title==="Clear glass"?"Finish":family.style==="sports"?"Sport":input.product.optionName } : coated20 ? { ...input.product, title: ring20Title(input.variant.sku) } : ringneck30 ? { ...input.product, title: ringneck30Title(input.variant.sku) } : input.product;
   const bottle32 = await bottle32Attachment(formData, input);
-  const variant = coated20 ? { ...input.variant,optionValue:ring20[input.variant.sku].title } : bottle32 ? { ...input.variant, optionValue: bottle32.option } : coated30 ? ringneck30Option(input.variant) : input.variant;
+  const variant = family ? { ...input.variant,optionValue:family.title } : coated20 ? { ...input.variant,optionValue:ring20[input.variant.sku].title } : bottle32 ? { ...input.variant, optionValue: bottle32.option } : coated30 ? ringneck30Option(input.variant) : input.variant;
   const orderForm30 = ringneck30 && field(formData, "rd30_source") === "design-center";
   const designer30 = orderForm30 && coated30;
-  const designArtwork = designer30 ? await ringneck30Attachment(formData, variant) : art20 || bottle32 || waterArt;
+  const designArtwork = designer30 ? await ringneck30Attachment(formData, variant) : art20 || bottle32 || waterArt || familyArt;
   const nativeLaunchRequested=field(formData,'rd_tumbler_flow')==='20oz-v1';
   const nativeTumblerLaunch=nativeLaunchRequested?tumblerPrivate?.authorizeLaunchSave({sku:variant.sku,quantity,email}):null;
   if(nativeLaunchRequested&&!nativeTumblerLaunch)return json(res,409,{error:'This checkout is paused. Use regular ordering.'},corsHeaders(req));
@@ -3673,6 +3676,7 @@ async function handlePolarCamelCheckout(req, res) {
     attribute("Pricing Tier", tier.label),
     attribute("Personalization Text", field(formData, "personalization_text", 5000)),
     attribute("Personalization File", personalizationFileUrl),
+    ...(family ? [attribute("Design option",family.lid),attribute("Design component",family.component),attribute("Decoration","Engraving")] : []),
     ...(waterChoice ? [attribute("Lid",waterChoice.lid),attribute("Bottle size",String(waterChoice.size)+" oz"),attribute("Decoration","Engraving")] : []),
     ...(orderForm20 ? [attribute("Lid",ring20[variant.sku].lid),attribute("Decoration","Engraving")] : []),
     ...(bottle32 ? [attribute("Lid", bottle32.lid), attribute("Decoration", bottle32.finish), attribute("Bottle variant", bottle32.variantId)] : []),
@@ -3747,8 +3751,8 @@ async function handlePolarCamelCheckout(req, res) {
 
   return await addCustomOrderToCart(req, res, orderRecord, draftInput, {
     title: `${product.title} - ${variant.optionValue}`,
-    ...(orderForm30 || orderForm20 || bottle32 || waterChoice ? { useContact: true } : {}),
-    ...(designArtwork ? { description: (waterArt ? waterArt.lid + " · " + variant.sku + " · " : art20 ? art20.lid + " · " + variant.sku + " · " : bottle32 ? "Flip lid · " + variant.sku + " · " : "") + designArtwork.sides + " · Design " + designArtwork.reference } : {}),
+    ...(orderForm30 || orderForm20 || bottle32 || waterChoice || family ? { useContact: true } : {}),
+    ...(designArtwork ? { description: (familyArt ? family.lid + " · " + variant.sku + " · " : waterArt ? waterArt.lid + " · " + variant.sku + " · " : art20 ? art20.lid + " · " + variant.sku + " · " : bottle32 ? "Flip lid · " + variant.sku + " · " : "") + designArtwork.sides + " · Design " + designArtwork.reference } : {}),
     quantity,
     totalPrice,
     deliveryMethod,
@@ -4687,7 +4691,8 @@ function polarCamelCardsHtml(products, activeHandle = "") {
         return false;
       }
     }) || product.variants?.[0];
-    const defaultVariant = polarCamelDefaultVariant(product, index);
+    const preferred = polarCamelDefaultVariant(product, index);
+    const defaultVariant = preferred?.designLabel ? preferred : product.variants.find(v=>v.designLabel) || preferred;
     const cardImage = defaultVariant?.thumbnail || defaultVariant?.image || product.thumbnail || product.image;
     const startingPrice = firstPricedVariant ? polarCamelTier(firstPricedVariant, 1).unitPrice : 0;
     const variantCount = (product.variants || []).length;
@@ -4703,7 +4708,7 @@ function polarCamelCardsHtml(products, activeHandle = "") {
         <strong>${escapeHtml(product.title)}</strong>
         <span>${escapeHtml(category.title)} - ${escapeHtml(optionLabel)}</span>
         <span class="option-preview">${visibleOptions}${moreOptions}</span>
-        <em>${defaultVariant?.designerUrl && (Object.hasOwn(ring20,defaultVariant.sku) || Object.hasOwn(bottleSizes,defaultVariant.sku)) ? escapeHtml(defaultVariant.optionValue) + " · $" + polarCamelTier(defaultVariant,1).unitPrice.toFixed(2) + " for one" : "Starts at $" + startingPrice.toFixed(2) + " each"}</em>
+        <em>${defaultVariant?.designLabel ? escapeHtml(defaultVariant.designLabel) + " · $" + polarCamelTier(defaultVariant,1).unitPrice.toFixed(2) + " for one" : defaultVariant?.designerUrl && (Object.hasOwn(ring20,defaultVariant.sku) || Object.hasOwn(bottleSizes,defaultVariant.sku)) ? escapeHtml(defaultVariant.optionValue) + " · $" + polarCamelTier(defaultVariant,1).unitPrice.toFixed(2) + " for one" : "Starts at $" + startingPrice.toFixed(2) + " each"}</em>
       </button>`;
     const designUrl = defaultVariant?.designerUrl || defaultVariant?.designer30Url;
     if (!designUrl) return card;
@@ -4711,7 +4716,7 @@ function polarCamelCardsHtml(products, activeHandle = "") {
     const each = polarCamelTier(defaultVariant, 1).unitPrice.toFixed(2);
     return `<div class="ringneck-choice">${card}
       <a class="ringneck-design" href="${escapeHtml(designUrl)}" target="_top" rel="noopener"
-         aria-label="Design Online · ${escapeHtml(product.title)} · $${each} for one">Design Online<small>${Object.hasOwn(ring20,defaultVariant.sku) || Object.hasOwn(bottleSizes,defaultVariant.sku) ? choices + " coated colors" : choices + " colors · $" + each + " for one"}</small></a>
+         aria-label="Design Online · ${escapeHtml(product.title)} · $${each} for one">Design Online<small>${defaultVariant.designLabel ? (choices === 1 ? escapeHtml(defaultVariant.designLabel) : choices + " options") : Object.hasOwn(ring20,defaultVariant.sku) || Object.hasOwn(bottleSizes,defaultVariant.sku) ? choices + " coated colors" : choices + " colors · $" + each + " for one"}</small></a>
     </div>`;
   }).join("");
 }
@@ -4766,7 +4771,7 @@ function polarCamelDefaultVariant(product, index = 0) {
 function polarCamelPageHtml(categorySlug = "") {
   const products = polarCamelProducts.map((product) => {
     const labeled = ringneck30CatalogLabel(product);
-    if (labeled === product) return waterCatalog(catalogBottleDesigner(ring20Catalog(product)));
+    if (labeled === product) return familyCatalog(waterCatalog(catalogBottleDesigner(ring20Catalog(product))));
     return { ...labeled, variants: labeled.variants.map((variant) => coatedRingneck30(variant.sku)
       ? { ...variant, designer30Url: "https://recognition-direct.com/pages/polar-camel?view=rd-30-colors&sku=" + variant.sku + "#rd-design-" + variant.sku }
       : variant) };
@@ -4999,7 +5004,7 @@ function polarCamelPageHtml(categorySlug = "") {
       designPanel.hidden = !url;
       if (url) {
         designLink.href = url;
-        designLink.textContent = 'Design Online · ' + selectedVariant.optionValue;
+        designLink.textContent = 'Design Online · ' + (selectedVariant.designLabel || selectedVariant.optionValue);
       } else {
         designLink.removeAttribute('href');
       }
@@ -5011,9 +5016,11 @@ function polarCamelPageHtml(categorySlug = "") {
         const target = variant?.designerUrl || variant?.designer30Url;
         const src = variant?.thumbnail || variant?.image || card.src;
         if (card.image.getAttribute('src') !== src) card.image.src = src;
-        card.image.alt = variant ? product.title + ' · ' + variant.optionValue : card.alt;
+        card.image.alt = variant ? (variant.designName || product.title) + ' · ' + (variant.designLabel || variant.optionValue) : card.alt;
         const ring = card.original.includes('view=rd-20-colors&');
-        if (ring) {
+        if (card.original.includes('view=rd-pc-design&')) {
+          card.label.textContent = variant && target ? variant.designLabel + ' · ' + money(tierFor(variant, 1).unitPrice) + ' for one' : card.initialLabel;
+        } else if (ring) {
           const price = variant ? money(tierFor(variant, 1).unitPrice) : '';
           card.label.textContent = variant ? variant.optionValue + ' · ' + price + ' for one' : card.initialLabel;
         }
@@ -5025,7 +5032,7 @@ function polarCamelPageHtml(categorySlug = "") {
         }
         card.link.href = target || card.original;
         card.link.setAttribute('aria-label',variant
-          ? 'Design Online · ' + product.title + ' · ' + variant.optionValue + ' · ' + money(tierFor(variant,1).unitPrice) + ' for one'
+          ? 'Design Online · ' + product.title + ' · ' + (variant.designLabel || variant.optionValue) + ' · ' + money(tierFor(variant,1).unitPrice) + ' for one'
           : card.originalAria);
       }
     }
@@ -5122,7 +5129,8 @@ function polarCamelPageHtml(categorySlug = "") {
       variantSelect.value = selectedVariant.sku;
       variantPicks.querySelectorAll('[data-sku]').forEach((button) => button.classList.toggle('active', button.dataset.sku === selectedVariant.sku));
       preview.src = selectedVariant.image || selectedProduct.image;
-      preview.alt = selectedVariant.title || selectedProduct.title;
+      selectedTitle.textContent = selectedVariant.designName || selectedProduct.title;
+      preview.alt = selectedVariant.designName ? selectedVariant.designName + ' · ' + selectedVariant.designLabel : selectedVariant.title || selectedProduct.title;
       updateDesigner();
       selectedDescription.textContent = selectedVariant.description || selectedProduct.description || '';
       renderTiers(selectedVariant);
@@ -5150,8 +5158,8 @@ function polarCamelPageHtml(categorySlug = "") {
         ? exactSearch.variant : defaultVariantForProduct(selectedProduct, productIndex);
       selectedTitle.textContent = selectedProduct.title;
       variantLabel.textContent = selectedProduct.optionName || 'Option';
-      variantSelect.innerHTML = selectedProduct.variants.map((variant) => '<option value="' + variant.sku + '">' + variant.optionValue + ' - ' + variant.sku + '</option>').join('');
-      variantPicks.innerHTML = selectedProduct.variants.map((variant) => '<button class="variant-pick" type="button" data-sku="' + variant.sku + '"><span class="swatch" style="' + swatchStyle(variant.optionValue) + '"></span>' + variant.optionValue + '</button>').join('');
+      variantSelect.innerHTML = selectedProduct.variants.map((variant) => '<option value="' + variant.sku + '">' + (variant.designLabel || variant.optionValue) + ' - ' + variant.sku + '</option>').join('');
+      variantPicks.innerHTML = selectedProduct.variants.map((variant) => '<button class="variant-pick" type="button" data-sku="' + variant.sku + '"><span class="swatch" style="' + swatchStyle(variant.optionValue) + '"></span>' + (variant.designLabel || variant.optionValue) + '</button>').join('');
       variantPicks.querySelectorAll('[data-sku]').forEach((button) => button.addEventListener('click', () => selectVariant(button.dataset.sku)));
       cards.forEach((card) => card.classList.toggle('active', card.dataset.handle === selectedProduct.handle));
       selectVariant(selectedVariant.sku);
