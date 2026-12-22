@@ -42,6 +42,28 @@ async function asset(file,logo=false){
     return {file,img,base64,vector:Boolean(type),id:crypto.randomUUID()};
   }finally{URL.revokeObjectURL(url);}
 }
+// Only a visible, working letter design qualifies. Staff review links and
+// manual codes never receive the tagged sample response. No visitor IDs.
+let letterIndustry;
+async function notifyOpen(){
+  if(!letterIndustry||document.visibilityState!=='visible')return;
+  const industry=letterIndustry;letterIndustry=null;
+  document.removeEventListener('visibilitychange',onVisible);
+  // A different company's link may only change the URL fragment. The editor
+  // reloads for that change, so suppress refreshes of this history entry only.
+  if(history.state?.letterShown)return;
+  try{history.replaceState({...history.state,letterShown:true},'');}catch{}
+  const input=new TextEncoder().encode('rd-letter-open-v1:'+location.hash.slice(1));
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',input));
+  const token=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+  // No design code, logo, company name, person or contact details in this request.
+  const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({industry,token}),
+    credentials:'same-origin',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error',keepalive:true};
+  const report=()=>fetch('/photo-id/api/letter-open',options);
+  try{const response=await report();if(response.status<500)return;}catch{}
+  setTimeout(()=>{void report().catch(()=>{});},5000);
+}
+function onVisible(){void notifyOpen().catch(()=>{});}
 async function openTemplate(){
   const key=location.hash.slice(1);
   if(!/^[a-zA-Z0-9_-]{22}$/.test(key))throw Error();
@@ -57,6 +79,8 @@ async function openTemplate(){
   const data=new Uint8Array(await res.arrayBuffer()),secret=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   const obj=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},secret,data.slice(12))));
   if(!validStudio(obj.style,obj.photo))throw Error();
+  const industry=res.headers.get('X-Badge-Letter');
+  if(industry&&industry===tracking.get('utm_content'))letterIndustry=industry;
   return obj;
 }
 function invalidate(){
@@ -242,5 +266,9 @@ async function start(){
   }
   $('fastener').value=s.fastener;
   addTools();wire();fill();$('app').hidden=false;$('gate').hidden=true;
+  if(letterIndustry){
+    document.addEventListener('visibilitychange',onVisible);
+    onVisible();
+  }
 }
 start().catch(()=>{$('loading').textContent=location.hash?'We couldn’t open this sample. Scan your letter again or email us for help.':'Scan the QR code on your letter or enter your design code below.';});

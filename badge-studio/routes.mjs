@@ -27,10 +27,14 @@ export async function studio(req,res,url){
   try{body=await readFile(new URL(entry[0],import.meta.url));}
   catch{res.writeHead(404,headers);res.end();return;}
   if(entry[0].endsWith('.txt')) body=Buffer.from(body.toString().trim(),'base64');
+  let letter;
   if(packet && req.method==='GET'){
     const tag=url.searchParams.get('utm_content');
-    if(['home_care','dental'].includes(tag)&&url.searchParams.get('utm_campaign')==='new_year_new_badges_2027')
+    if(['home_care','dental'].includes(tag)&&url.searchParams.get('utm_campaign')==='new_year_new_badges_2027'&&
+       url.searchParams.get('utm_source')==='direct_mail'&&url.searchParams.get('utm_medium')==='print'){
+      letter={'X-Badge-Letter':tag};
       console.info('Badge studio | new_year_new_badges_2027 | direct_mail | '+tag);
+    }
   }
-  res.writeHead(200,{...headers,'Content-Type':entry[1]});res.end(req.method==='HEAD'?undefined:body);
+  res.writeHead(200,{...headers,...letter,'Content-Type':entry[1]});res.end(req.method==='HEAD'?undefined:body);
 }

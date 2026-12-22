@@ -1,3 +1,4 @@
+import {startLetters} from './letter-activity.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFile,mkdir} from 'node:fs/promises';
 import {dirname,join} from 'node:path';
@@ -15,6 +16,9 @@ const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofo
 const staticFiles=new Map([['/preview-follow.mjs',['preview-follow.mjs','text/javascript; charset=utf-8']],['/', ['index.html','text/html; charset=utf-8']],['/staff',['index.html','text/html; charset=utf-8']],['/app.mjs',['app.mjs','text/javascript; charset=utf-8']],['/preview-queue.mjs',['preview-queue.mjs','text/javascript; charset=utf-8']],['/payment-status.mjs',['payment-status.mjs','text/javascript; charset=utf-8']],['/proof-decision.mjs',['proof-decision.mjs','text/javascript; charset=utf-8']],['/style.css',['style.css','text/css; charset=utf-8']]]);
 async function body(req,max=256*1024){const chunks=[];let n=0;if(req.headers['content-encoding'])fail(415,'ENCODING_UNSUPPORTED');for await(const c of req.iterator({destroyOnReturn:false})){n+=c.length;if(n>max){req.resume();fail(413,'FILE_TOO_LARGE');}chunks.push(c);}return Buffer.concat(chunks);}
 async function json(req){if(!req.headers['content-type']?.startsWith('application/json'))fail(415,'JSON_REQUIRED');try{return JSON.parse((await body(req)).toString());}catch(e){if(e instanceof PilotError)throw e;fail(422,'REQUEST_INVALID');}}
+staticFiles.set('/letter-activity',['letter-activity.html','text/html; charset=utf-8']);
+staticFiles.set('/letter-activity.css',['letter-activity.css','text/css; charset=utf-8']);
+staticFiles.set('/letter-activity.mjs',['letter-activity.mjs','text/javascript; charset=utf-8']);
 staticFiles.set('/shipping-review.css',['shipping-review.css','text/css; charset=utf-8']);
 export async function configurePhotoOrders({databasePath,base,env=process.env,testing=false,send:providedSend,shopify:providedShopify,graphql,shop,now=Date.now,shippingPolicy:providedShipping,operations:providedOps}){
  base=new URL(base).origin;await mkdir(dirname(databasePath),{recursive:true});const db=new DatabaseSync(databasePath);
@@ -27,9 +31,11 @@ export async function configurePhotoOrders({databasePath,base,env=process.env,te
  const shopify=providedShopify??createPhotoShopify({graphql,shop,base,shippingPolicy});
  const store=createPhotoOrderStore({db,send,shopify,base,shippingPolicy,now,storageRoot:databasePath===':memory:'?undefined:dirname(databasePath)}),auth=createPhotoAuth({db,send,base,testing,now,onVerify:(prior,actor)=>store.claimGuest(prior,actor)});
 
+ const letters=(testing||base==='https://checkout.recognition-direct.com')?
+   startLetters({config:env.RD_BADGE_LETTERS_NY2027,db,base,now,send,transport,testing}):null;
  function output(res,status,value,type='application/json; charset=utf-8',extra={}){res.writeHead(status,{...headers,'Content-Type':type,...extra});res.end(Buffer.isBuffer(value)?value:JSON.stringify(value));}
  function pdf(res,bytes,name){output(res,200,bytes,'application/pdf',{'Content-Disposition':`inline; filename="${name}.pdf"`});}
- return {close(){transport?.close();if(!providedOps)operations?.close();db.close();},async handle(req,res,url){
+ return {close(){letters?.close();transport?.close();if(!providedOps)operations?.close();db.close();},async handle(req,res,url){
   if(url.pathname!==PATH&&!url.pathname.startsWith(PATH+'/'))return false;
   const path=url.pathname.slice(PATH.length)||'/';
   try{
@@ -37,6 +43,17 @@ export async function configurePhotoOrders({databasePath,base,env=process.env,te
    if(req.method==='GET'&&staticFiles.has(path)){const [file,type]=staticFiles.get(path);output(res,200,await readFile(new URL('./public/'+file,import.meta.url)),type);return true;}
    if(req.method==='GET'&&['/shipping-review','/shipping-review.mjs'].includes(path)){const file=path.endsWith('.mjs')?'shipping-review.mjs':'shipping-review.html';output(res,200,await readFile(new URL('./public/'+file,import.meta.url)),path.endsWith('.mjs')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');return true;}
    if(!path.startsWith('/api/'))fail(404,'NOT_FOUND');
+   if(req.method==='POST'&&path==='/api/letter-open'){
+    if(req.headers.origin!==base)fail(403,'SAME_TAB_REQUIRED');
+    if(req.headers['content-type']!=='application/json')fail(415,'JSON_REQUIRED');
+    const bytes=await body(req,256);let data;
+    try{data=JSON.parse(bytes.toString());}catch{fail(422,'REQUEST_INVALID');}
+    if(letters&&!auth.session(req)?.staff&&!/bot|crawl|spider|preview|facebookexternalhit|slurp/i.test(req.headers['user-agent']??'')){
+     letters.record(data);
+    }
+    // No company data or success oracle on the anonymous endpoint.
+    output(res,204,{});return true;
+   }
    if(req.method==='POST'&&path==='/api/guest'){if(req.headers.origin!==base)fail(403,'SAME_TAB_REQUIRED');await json(req);const guest=auth.guest(req);output(res,200,{ok:true},'application/json; charset=utf-8',guest.cookie?{'Set-Cookie':guest.cookie}:{});return true;}
    if(req.method==='POST'&&['/api/code','/api/verify'].includes(path)){
     if(req.headers.origin!==base)fail(403,'SAME_TAB_REQUIRED');const data=await json(req);
@@ -44,6 +61,11 @@ export async function configurePhotoOrders({databasePath,base,env=process.env,te
     else{const verified=auth.verify(data.challenge,data.code,auth.session(req));output(res,200,{ok:true},'application/json; charset=utf-8',{'Set-Cookie':verified.cookie});}return true;
    }
    const s=req.method==='GET'?auth.requireSession(req):auth.mutation(req);
+   if(req.method==='GET'&&path==='/api/letter-activity'){
+    if(!s.staff)fail(403,'STAFF_REQUIRED');
+    if(!letters)fail(503,'ACTIVITY_UNAVAILABLE');
+    output(res,200,{letters:letters.report()});return true;
+   }
    if(path==='/api/shipping-reviews'||path.startsWith('/api/shipping-reviews/')){
     if(!s.staff)fail(403,'STAFF_REQUIRED');if(!operations)fail(404,'SHIPPING_ESTIMATES_DISABLED');
     if(req.method==='GET'&&path==='/api/shipping-reviews')output(res,200,{reviews:operations.list()});

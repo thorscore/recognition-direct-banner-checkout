@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Badge letter activity | Recognition Direct</title>
+<link rel="stylesheet" href="/photo-id/letter-activity.css">
+<header><div class="wrap">
+  <img src="/badge-studio/brand.png" width="180" height="42" alt="Recognition Direct">
+  <nav><a href="/photo-id/staff">Staff queue</a><button id="out" hidden>Sign out</button></nav>
+</div></header>
+<main class="wrap">
+  <p class="campaign">New Year, New Badges</p>
+  <div class="title"><h1>Badge letter activity</h1><button id="refresh">Refresh</button></div>
+  <p id="status" role="status">Checking staff access…</p>
+  <section id="activity" hidden>
+    <div class="metrics">
+      <div><span>Links opened</span><strong id="reach"></strong></div>
+      <div><span>Portal visits</span><strong id="visits"></strong></div>
+      <div><span>Repeat visits</span><strong id="repeat"></strong></div>
+    </div>
+    <p id="pending" hidden role="status"></p>
+    <div class="toolbar"><h2>Company links</h2>
+      <select id="view" aria-label="Filter companies"><option value="all">All companies</option><option value="opened">Opened</option><option value="waiting">Unopened</option></select>
+    </div>
+    <div class="panel"><table>
+      <thead><tr><th>Company</th><th>Product</th><th>Visits</th><th>First open</th><th>Last open</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table><p id="empty" hidden></p></div>
+    <p class="note">A visit means the badge design opened from a letter’s QR code, PDF or shared link. The link identifies the letter. We don’t identify the visitor. Opens of the same link within five minutes count as one visit. All times are Pacific.</p>
+  </section>
+</main>
+<script type="module" src="/photo-id/letter-activity.mjs"></script>
+</html>
