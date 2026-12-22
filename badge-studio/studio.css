@@ -21,4 +21,11 @@ ul{padding:0;list-style:none}li{padding:10px 0;border-bottom:1px solid var(--lin
 .check{display:flex;gap:10px;font-weight:450;align-items:start}input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;margin:2px 0;accent-color:var(--blue)}
 :focus-visible{outline:3px solid #3861cb;outline-offset:3px}#gate{margin:7vh auto;max-width:610px}#gate button{margin:12px 0 20px}#error:not(:empty){padding:14px;background:#fff1ed;border-left:4px solid var(--red);color:#861928}footer.wrap{padding:26px 0 36px;border-top:1px solid var(--line);margin-top:28px;flex-wrap:wrap;font-size:.9rem}
 @media(max-width:825px){.grid{grid-template-columns:100%;gap:16px}.wrap{max-width:580px}aside{position:static}.preview,section{padding:16px}.intro{padding:21px 0 16px}header .wrap{padding:14px 0}#intro,.note,#notice{font-size:.875rem}.top{margin-bottom:10px}.nav{height:39px}.surface{padding:20px 11%}.price{padding:8px 0 3px}#total{font-size:1.29rem}.row{gap:10px}.row label{width:74px}.row button{font-size:.9rem;padding:9px 10px}.row button.link{padding:0}.muted,.top span{font-size:.84rem}.line{grid-template-columns:100%;gap:0}.top strong{font-size:.93rem}.light{padding:8px 12px}#colors{grid-template-columns:1fr 1fr}}
-@media(max-width:825px) and (min-height:630px){body.editing aside{position:sticky;top:0;z-index:2;background:#f7f9fc}body.editing aside .top,body.editing aside #notice,body.editing aside .price,body.editing aside .muted,body.editing aside .note{display:none}body.editing aside .surface{padding:7px}body.editing aside canvas{max-height:18vh;width:auto;max-width:100%}body.editing .preview{padding:6px 6px 0}input,select,button,textarea,summary{scroll-margin-top:34vh}}
+#dock{display:none}
+@media(max-width:825px) and (min-height:630px){
+  body.editing #dock{position:fixed;inset:0 0 auto;z-index:2;background:#f7f9fc;box-shadow:0 4px 14px #10234320;display:grid;grid-template-columns:44px minmax(0,246px) 44px;justify-content:center;align-items:center;justify-items:center;gap:4px;padding:9px 6px 6px}
+  #dock canvas{width:auto;max-width:100%;max-height:18vh;filter:drop-shadow(0 2px 2px #203c6025)}
+  #dock span{grid-column:1/-1;color:var(--mute);font-size:.86rem}
+  #dock button.link{font-size:1.65rem;width:44px}
+  input,select,button,textarea,summary{scroll-margin-top:calc(18vh + 58px)}
+}

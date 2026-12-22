@@ -46,6 +46,19 @@ function trouble(msg){
 function draw(canvas,p){
   return paint(canvas,s.style,p,s.logo?.img,p.photo?.img||portrait);
 }
+// The compact preview never changes the size of the form or its scroll position.
+const dock=document.createElement('div'),mini=document.createElement('canvas'),indicator=document.createElement('span');
+dock.id='dock';mini.setAttribute('aria-hidden','true');
+const step=(id,label,symbol)=>{
+  const button=document.createElement('button');button.type='button';button.className='link';
+  button.setAttribute('aria-label',label);button.textContent=symbol;button.onclick=()=>$(id).click();return button;
+};
+const left=step('prev','Previous badge','‹'),right=step('next','Next badge','›');
+dock.append(left,mini,right,indicator);$('studio').append(dock);
+function follow(){
+  const visible=!reviewing&&!$('app').hidden&&$('face').getBoundingClientRect().bottom<5;
+  document.body.classList.toggle('editing',visible);
+}
 function render(){
   const p=current(),n=s.people.length,{qty,cents,total}=price(s);
   const plan=draw($('face'),p);
@@ -53,6 +66,9 @@ function render(){
   $('who').textContent=p.name.trim()||'New team member';
   $('count').textContent='Person '+(active+1)+' of '+n;
   $('prev').disabled=active===0;$('next').disabled=active>=n-1;$('remove').disabled=n===1;$('add').disabled=n>=(s.id?50:100);
+  mini.width=$('face').width;mini.height=$('face').height;mini.getContext('2d').drawImage($('face'),0,0);
+  left.disabled=$('prev').disabled;right.disabled=$('next').disabled;
+  indicator.textContent='Person '+(active+1)+' of '+n+' · '+(qty>(s.id?50:1499)?'By quote':usd(total)+' subtotal');
   $('breakdown').textContent=qty+' × '+usd(cents)+' each';
   const tooMany=qty>(s.id?50:1499);
   $('total').textContent=tooMany?'By quote':usd(total);
@@ -101,7 +117,7 @@ function review(on){
     }
     if(price(s).qty>(s.id?50:1499)){review(false);trouble('Please email us for a quote for this many badges.');return;}
   }
-  document.body.classList.toggle('editing',!on&&scrollY>300);
+  follow();
   (on?$('order'):$('studio')).scrollIntoView({block:'start'});
 }
 function wire(){
@@ -148,7 +164,8 @@ function wire(){
     }catch(err){invalidate();$('studio').inert=false;trouble(err.message);}
     finally{busy=false;$('studio').inert=false;}
   });
-  window.addEventListener('scroll',()=>document.body.classList.toggle('editing',!reviewing&&scrollY>300),{passive:true});
+  window.addEventListener('scroll',follow,{passive:true});
+  window.addEventListener('resize',follow,{passive:true});
   window.addEventListener('pageshow',e=>{if(e.persisted){$('studio').inert=false;invalidate();}});
 }
 by('find','submit',e=>{e.preventDefault();location.hash=$('key').value.trim();location.reload();});
