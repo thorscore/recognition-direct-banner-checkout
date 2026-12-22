@@ -63,7 +63,7 @@ export async function productionArtworkPdf(configuration, index, savedLogo) {
   const canvas = document.createElement('canvas');
   const plan = await renderProduction(canvas, configuration, index, logo, {artworkOnly: true, pixelsPerInch: ARTWORK_PPI});
   if (plan.warnings.length) throw new Error(plan.warnings.join(' '));
-  if (logo && !['image/svg+xml', 'application/pdf'].includes(savedLogo.type)) {
+  if (logo && !['image/svg+xml', 'application/pdf', 'application/postscript'].includes(savedLogo.type)) {
     const effectivePpi = Math.min(logo.width / (plan.logoRect.w / 300), logo.height / (plan.logoRect.h / 300));
     if (effectivePpi < 300) throw new Error(`The saved raster logo is only about ${Math.floor(effectivePpi)} ppi at this size. Use a higher-resolution original logo for print production.`);
   }

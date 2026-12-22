@@ -1,4 +1,5 @@
-import {limits,templates,paint,validStudio,idStyle} from './layout.js';
+import {limits,templates,paint,validStudio,logoStyle} from './layout.js';
+import {badgeLogoPreview,orderVectorPreview} from '/badge-preview/logo-preview.js';
 import {attachments,optionLabel,lanyardColors,colorLabel} from './attachments.js';
 import {checkoutClient,price} from './orders.js';
 const $=id=>document.getElementById(id), usd=cents=>'$'+(cents/100).toFixed(2);
@@ -8,14 +9,37 @@ const bytes=raw=>Uint8Array.from(atob(raw.replaceAll('-','+').replaceAll('_','/'
 let s,template,original,portrait,active=0,reviewing=false,busy=false,quoted=false;
 const client=checkoutClient(),current=()=>s.people[active];
 async function image(url){const img=new Image();img.src=url;await img.decode();return img;}
-async function asset(file){
-  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024)throw Error('Use a PNG, JPG or WebP file up to 5 MB.');
-  const url=URL.createObjectURL(file);
+const vectors=new Map([['eps','application/postscript'],['svg','image/svg+xml'],['pdf','application/pdf']]);
+async function asset(file,logo=false){
+  if(!file.size||file.size>5*1024*1024)throw Error('Choose a nonempty file up to 5 MB.');
+  const ext=file.name.split('.').pop().toLowerCase();
+  const type=vectors.get(ext);
+  if(type&&!logo)throw Error('Use a PNG, JPG or WebP for staff photos.');
+  // Windows frequently supplies blank or generic MIME types for EPS and SVG.
+  if(type&&file.type!==type)file=new File([file],file.name,{type});
+  if(!type&&!['image/png','image/jpeg','image/webp'].includes(file.type)){
+    throw Error(logo?'Use an EPS, SVG, PDF, PNG, JPG or WebP logo.':'Use a PNG, JPG or WebP for staff photos.');
+  }
+  let preview=file;
+  if(type){
+    // Only a rendered image reaches the canvas. Keep the source for checkout.
+    preview=await (s.id?orderVectorPreview(file):badgeLogoPreview(file,{selfContained:true}));
+  }
+  const url=URL.createObjectURL(preview);
   try{
     const img=await image(url);
     if(img.width*img.height>32000000)throw Error('Choose a smaller image, up to 32 megapixels.');
+    if(type){
+      const sample=document.createElement('canvas');
+      sample.width=sample.height=128;
+      const ctx=sample.getContext('2d');
+      ctx.drawImage(img,0,0,128,128);
+      if(!ctx.getImageData(0,0,128,128).data.some((v,i)=>i%4===3&&v)){
+        throw Error('No visible artwork was found. Check your logo file and try again.');
+      }
+    }
     const base64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(file);});
-    return {file,img,base64,id:crypto.randomUUID()};
+    return {file,img,base64,vector:Boolean(type),id:crypto.randomUUID()};
   }finally{URL.revokeObjectURL(url);}
 }
 async function openTemplate(){
@@ -45,7 +69,7 @@ function trouble(msg){
   $('error').textContent=msg;$('error').focus();$('error').scrollIntoView({block:'center'});
 }
 function draw(canvas,p){
-  return paint(canvas,idStyle(s.style,s.logo?.img),p,s.logo?.img,p.photo?.img||portrait,300,s.id&&attachments[s.fastener].slot);
+  return paint(canvas,logoStyle(s.style,s.logo),p,s.logo?.img,p.photo?.img||portrait,300,s.id&&attachments[s.fastener].slot);
 }
 // The compact preview never changes the size of the form or its scroll position.
 const dock=document.createElement('div'),mini=document.createElement('canvas'),indicator=document.createElement('span');
@@ -88,6 +112,8 @@ function render(){
   const tooMany=qty>(s.id?50:1499);
   $('total').textContent=tooMany?'By quote':usd(total);
   $('notice').textContent=tooMany?'Please email us for a larger order.':plan.warnings[0]||(!p.name.trim()||sampleName(p)?'Replace the sample name with a team member’s name.':s.id&&!p.photo?'Add a staff photo to replace the sample.':'');
+  if(!s.logo||s.logo===original)$('logo').value='';
+  $('logoStatus').textContent=!s.logo?'Logo removed.':s.logo===original?'':'Current logo: '+s.logo.file.name;
   const r=plan.logoRect;
   const low=r&&Math.min(s.logo.img.width*72/r.w,s.logo.img.height*72/r.h)<300;
   $('quality').textContent=low?'This logo may look soft when printed. Replace it with a high-resolution file or email us the original before printing.':'';
@@ -151,11 +177,15 @@ function wire(){
     const file=$(id).files[0],p=current();if(!file||busy)return;
     busy=true;$('studio').inert=true;
     try{
-      const art=await asset(file);
+      if(id==='logo')$('logoStatus').textContent='Preparing your logo preview…';
+      const art=await asset(file,id==='logo');
       if(id==='logo')s.logo=art;else{p.photo=art;p.crop={x:.5,y:.5,zoom:1};}
       invalidate();fill();
-    }catch(e){$('studio').inert=false;trouble(e.message||'Please choose a different image.');}
-    finally{busy=false;$('studio').inert=false;$(id).value='';}
+    }catch(e){
+      $(id).value='';$('studio').inert=false;render();
+      trouble(e instanceof TypeError||e instanceof DOMException?'We couldn’t preview this file. Please try again or choose another file.':e.message);
+    }
+    finally{busy=false;$('studio').inert=false;}
   });
   by('restore','click',()=>{s.logo=original;change();});by('clear','click',()=>{s.logo=null;change();});
   by('reset','click',()=>{s.style={...template.style};s.logo=original;invalidate();fill();});

@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import {epsSource,epsArtwork} from '../badge-studio/eps.mjs';
 import {Worker} from 'node:worker_threads';
 import {fail} from './auth.mjs';
 export const MAX_ARTWORK_BYTES=10*1024*1024;
@@ -14,6 +15,7 @@ function kind(bytes,type,filename,role){
  if(bytes.length>MAX_ARTWORK_BYTES)fail(413,'ARTWORK_FILE_TOO_LARGE');
  if(rasterTypes.has(type)&&rasterSignature(bytes,type))return {kind:'raster',type};
  if(role==='portrait')fail(422,'USE_JPG_PNG_WEBP');
+ if(role==='logo'&&(/\.eps$/i.test(filename)||(!filename&&type==='application/postscript'))&&epsSource(bytes))return {kind:'eps',type:'application/postscript'};
  if(/\.eps$/i.test(filename))fail(422,'VECTOR_EXPORT_REQUIRED');
  if(/\.ai$/i.test(filename)&&!/%PDF-\d\.\d/.test(bytes.subarray(0,1024).toString('latin1')))fail(422,'PDF_COMPATIBLE_AI_REQUIRED');
  if((type==='application/pdf'||/\.(pdf|ai)$/i.test(filename))&&/%PDF-\d\.\d/.test(bytes.subarray(0,1024).toString('latin1')))return {kind:'pdf',type:'application/pdf'};
@@ -22,6 +24,7 @@ function kind(bytes,type,filename,role){
 }
 function vector(bytes,format){
  if(active>=1)fail(429,'ARTWORK_PREVIEW_BUSY');active++;
+ if(format==='eps')return epsArtwork(bytes).finally(()=>{active--;});
  return new Promise((resolve,reject)=>{
   let worker;try{worker=new Worker(new URL('./vector-worker.mjs',import.meta.url),{workerData:{bytes,format},env:{},execArgv:[],resourceLimits:{maxOldGenerationSizeMb:128,maxYoungGenerationSizeMb:16}});}catch{active--;reject(Object.assign(new Error('ARTWORK_COULD_NOT_BE_READ'),{code:'ARTWORK_COULD_NOT_BE_READ'}));return;}let settled=false;
   const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timer);active--;void worker.terminate();error?reject(error):resolve(result);};

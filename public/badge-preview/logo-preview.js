@@ -37,11 +37,24 @@ function svgLength(raw) {
   return Number.isFinite(length) && length > 0 ? length : null;
 }
 
-async function svgPreview(file, edge) {
+async function svgPreview(file, edge, selfContained) {
   const markup = prepareSvgMarkup(await file.text());
   const xml = new DOMParser().parseFromString(markup, 'image/svg+xml');
   const root = xml.documentElement;
   if (root.localName !== 'svg' || root.namespaceURI !== svgNamespace || xml.querySelector('parsererror')) throw new Error(badSvg);
+  if (selfContained) {
+    const inspect = markup.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const message = 'Use an SVG with embedded artwork and no scripts or external links.';
+    if (/<\s*(?:[\w.-]+:)?(?:script|foreignObject|iframe|object|embed|audio|video)\b|\s+(?:[\w.-]+:)?on[\w-]+\s*=|\bxml:base\s*=|@import|@font-face|<\?xml-stylesheet/i.test(inspect)) throw new Error(message);
+    for (const element of xml.querySelectorAll('*')) {
+      for (const attr of element.attributes) {
+        if (attr.localName === 'href' && !/^(?:#|data:image\/(?:png|jpeg|webp);base64,)/i.test(attr.value.trim())) throw new Error(message);
+      }
+    }
+    for (const ref of inspect.matchAll(/url\s*\(\s*([^)]*)\)/gi)) {
+      if (!/^['"]?#/.test(ref[1].trim())) throw new Error(message);
+    }
+  }
   const viewBox = root.getAttribute('viewBox');
   const box = viewBox?.trim().split(/[\s,]+/).map(Number);
   if (viewBox != null && (box.length !== 4 || !box.every(Number.isFinite) || box[2] <= 0 || box[3] <= 0)) throw new Error(badSvg);
@@ -120,10 +133,27 @@ async function pdfPreview(file, edge) {
   }
 }
 
-export async function badgeLogoPreview(file, {edge = 1600} = {}) {
+// Photo ID proofs and EPS production use the site's server renderer.
+export async function orderVectorPreview(file, print = false) {
+  validateBadgeLogo(file);
+  const response = await fetch('/badge-studio/vector-preview' + (print ? '?print=1' : ''), {
+    method: 'POST', headers: {'X-Badge-Preview':'logo', 'Content-Type':file.type},
+    body: file, credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(40000),
+  });
+  if (response.status === 429) throw new Error('The artwork preview is busy. Please try again in a minute.');
+  if (!response.ok || response.headers.get('content-type') !== 'image/png') {
+    if (file.type === 'image/svg+xml') throw new Error('Use an SVG with all artwork embedded and no scripts or external links.');
+    if (file.type === 'application/pdf') throw new Error('Use an unlocked PDF with the logo on the first page.');
+    throw new Error('This EPS could not be previewed. Export it again with a bounding box, or use a PDF or SVG.');
+  }
+  return response.blob();
+}
+
+export async function badgeLogoPreview(file, {edge = 1600, selfContained = false} = {}) {
   validateBadgeLogo(file);
   if (!Number.isInteger(edge) || edge < 1600 || edge > 3600) throw new Error('Invalid logo rendering resolution.');
-  if (file.type === 'image/svg+xml') return svgPreview(file, edge);
+  if (file.type === 'application/postscript') return orderVectorPreview(file, edge === 3600);
+  if (file.type === 'image/svg+xml') return svgPreview(file, edge, selfContained);
   if (file.type === 'application/pdf') return pdfPreview(file, edge);
   return file;
 }

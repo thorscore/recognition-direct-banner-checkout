@@ -96,7 +96,7 @@ async function showOrder() {
   element('order-names').textContent = design.people.map(person =>
     `${person.copies} × ${person.name}${person.title ? ' — ' + person.title : ''}`).join('\n');
   if (logo) {
-    const extensions = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'application/pdf': 'pdf' };
+    const extensions = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'application/pdf': 'pdf', 'application/postscript': 'eps' };
     const artwork = element('artwork');
     download = URL.createObjectURL(new Blob([Uint8Array.from(atob(logo.base64), byte => byte.charCodeAt(0))],
       { type: 'application/octet-stream' }));

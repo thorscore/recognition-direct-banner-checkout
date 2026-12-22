@@ -44,7 +44,7 @@ test('Logo backing adapts to color edits and vanishes on removal',()=>{
   assert.equal(backing(draw({...s,layout:'header',logoY:22})).fill,s.primary);
 });
 
-test('Only ID orders can store a bounded ink measurement, with no price change',()=>{
+test('ID and name badge designs can store bounded ink measurements without changing older layouts',()=>{
   const studio={...style('side'),logoLuma:1000};
   const doc={...newDocument(),studio};
   doc.people[0].firstLine='Test Operator';
@@ -55,7 +55,9 @@ test('Only ID orders can store a bounded ink measurement, with no price change',
   for(const logoLuma of [-1,1001,0.1,null,'0'])assert.throws(()=>checkDocument({...doc,studio:{...studio,logoLuma}}));
   assert.equal(validStudio({...studio,extra:0},true),false);
   for(const layout of Object.keys(templates.name)){
-    assert.equal(validStudio({...style(layout),logoLuma:0},false),false);
+    assert.equal(validStudio({...style(layout),logoLuma:1001},false),false);
+    assert.equal(backing(draw({...style(layout),logoLuma:1000})).fill,studio.primary);
+    assert.equal(backing(draw({...style(layout),logoLuma:0})),undefined);
     assert.equal(backing(draw(style(layout))),undefined);
   }
 });

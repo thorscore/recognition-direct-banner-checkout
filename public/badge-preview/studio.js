@@ -10,10 +10,10 @@ export function validStudio(s,id) {
     typeof s.layout==='string' && Object.hasOwn(id?templates.id:templates.name,s.layout) &&
     colors.every(k=>typeof s[k]==='string' && /^#[0-9a-f]{6}$/i.test(s[k])) &&
     Object.entries(limits).every(([k,[a,b]])=>Number.isInteger(s[k])&&s[k]>=a&&s[k]<=b) &&
-    (!Object.hasOwn(s,'logoLuma') || (id && Number.isInteger(s.logoLuma) && s.logoLuma>=0 && s.logoLuma<=1000)) &&
+    (!Object.hasOwn(s,'logoLuma') || (Number.isInteger(s.logoLuma) && s.logoLuma>=0 && s.logoLuma<=1000)) &&
     Object.keys(s).length===colors.length+Object.keys(limits).length+1+Number(Object.hasOwn(s,'logoLuma'));
 }
-// Store the measured logo ink with new ID designs. Older approved proofs retain their geometry.
+// Store the measured logo ink with new ID and vector logo designs. Older approved proofs retain their geometry.
 const channel=Array.from({length:256},(_,v)=>v<=10?v/3294.6:((v/255+.055)/1.055)**2.4);
 const luma=(r,g,b)=>.2126*channel[r]+.7152*channel[g]+.0722*channel[b];
 const surfaceLuma=hex=>luma(...hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)));
@@ -33,8 +33,9 @@ export function measureInk(rgba){
   return histogram.findIndex(n=>(seen+=n)>=weight/2);
 }
 const inkCache=new WeakMap();
-export function idStyle(style,logo){
-  if(!logo||!Object.hasOwn(templates.id,style.layout))return style;
+export function logoStyle(style,art){
+  if(!art||(!art.vector&&!Object.hasOwn(templates.id,style.layout)))return style;
+  const logo=art.img;
   if(!inkCache.has(logo)){
     const canvas=document.createElement('canvas'),scale=Math.min(1,256/Math.max(logo.width,logo.height));
     canvas.width=Math.max(1,Math.round(logo.width*scale));
@@ -78,15 +79,16 @@ export function scene(s,person,logo,measure,punched=false) {
   const block=(x,y,w,h,fill)=>blocks.push({x,y,w,h,fill});
   const box=(x,y,w,h)=>{
     if(!logo)return;
-    const place=(left,available)=>{
-      const scale=Math.min(available/logo.width,h/logo.height)*s.logoSize/100;
+    const place=(left,available,maxHeight=h)=>{
+      const scale=Math.min(available/logo.width,maxHeight/logo.height)*s.logoSize/100;
       const lw=logo.width*scale,lh=logo.height*scale;
       return {x:left+(available-lw)/2+s.logoX,y:y+(h-lh)/2+s.logoY,w:lw,h:lh};
     };
     let r=place(x,w);
-    const fill=id?logoBackingFill(s,r,blocks):null;
+    const fill=logoBackingFill(s,r,blocks);
     // On the portrait panel leave room on both sides for the backing and the divider.
     if(fill&&l==='side')r=place(112.5,120);
+    if(fill&&l==='rule')r=place(x,w,38);
     logoRect=r;
     if(slot && r.x<slot.x+slot.w+2 && r.x+r.w>slot.x-2 && r.y<slot.y+slot.h+2 && r.y+r.h>slot.y-2){
       const top=slot.y+slot.h+2;
@@ -95,7 +97,7 @@ export function scene(s,person,logo,measure,punched=false) {
       r.w*=ratio;r.h*=ratio;r.y=top;
     }
     if(fill)blocks.push(logoBacking(r,slot,fill));
-    if(r.x<0||r.x+r.w>width+.05||r.y<0||r.y+r.h>height+.05)warnings.push('Move the logo inside the badge or reduce its size.');
+    if(r.x<-.000001||r.x+r.w>width+.05||r.y<-.000001||r.y+r.h>height+.05)warnings.push('Move the logo inside the badge or reduce its size.');
   };
   const line=(key,value,x,y,max,size,fill,bold,align=id?'left':'center')=>{
     if(!value)return;

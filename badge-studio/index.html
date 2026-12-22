@@ -36,8 +36,9 @@
 <section><h2>Team design</h2><p class="muted">These settings apply to everyone in this order.</p>
 <label>Layout<select id="layout"></select></label>
 <details><summary>Logo and placement</summary>
-<label>Replace logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<p class="muted">Use a high-resolution PNG, JPG or WebP up to 5 MB.</p>
+<label>Replace logo<input id="logo" type="file" aria-describedby="logoHelp" accept=".eps,.svg,.pdf,.png,.jpg,.jpeg,.webp,application/postscript,image/svg+xml,application/pdf,image/png,image/jpeg,image/webp"></label>
+<p class="muted" id="logoHelp">EPS, SVG, PDF, PNG, JPG or WebP up to 5 MB. Use an unlocked PDF with your logo on page one. Embed all artwork in SVG files.</p>
+<p class="muted" id="logoStatus" role="status"></p>
 <div class="row"><button type="button" class="link" id="restore">Restore logo</button><button type="button" class="link remove" id="clear">Remove logo</button></div>
 <div id="logoTools"></div></details>
 <details><summary>Colors and lettering</summary><div id="colors"></div><div id="nameTools"></div><div id="titleTools"></div></details>

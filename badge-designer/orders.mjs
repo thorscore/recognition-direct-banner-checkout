@@ -1,4 +1,5 @@
 import {normalizeBadgeContact,badgeContactShopifyFields,badgeContactNote} from '../badge-order-contact.mjs';
+import {epsSource} from '../badge-studio/eps.mjs';
 import { createHash } from 'node:crypto';
 import { CATALOG_VERSION, DUETS_COLORS, FIXED_SIZES, STANDARD_COLORS } from './catalog.mjs';
 import { draftInput, normalizeDraft, priceDraft } from './model.mjs';
@@ -60,6 +61,7 @@ function readLogo(logo) {
     'image/jpeg': () => bytes.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex')),
     'image/webp': () => bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP',
     'image/svg+xml': () => /<svg(?:\s|>)/i.test(prefix.toString()),
+    'application/postscript': () => Boolean(epsSource(bytes)),
     'application/pdf': () => /%PDF-\d\.\d/.test(prefix.toString()),
   };
   if (!Object.hasOwn(signature, logo.type) || !signature[logo.type]()) fail(422, 'LOGO_INVALID');

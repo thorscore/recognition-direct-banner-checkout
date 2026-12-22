@@ -39,11 +39,17 @@ async function imageFromBlob(blob) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// A team order uses the same original logo for every person's print file.
+const epsPrints = new WeakMap();
 export async function productionLogo(saved, options) {
   if (!saved) return null;
+  const print = saved.type === 'application/postscript' && options?.edge === 3600;
+  if (print && epsPrints.has(saved)) return epsPrints.get(saved);
   const blob = new Blob([Uint8Array.from(atob(saved.base64), byte => byte.charCodeAt(0))], {type: saved.type});
   validateBadgeLogo(blob);
-  return imageFromBlob(await badgeLogoPreview(blob, options));
+  const image = await imageFromBlob(await badgeLogoPreview(blob, options));
+  if (print) epsPrints.set(saved, image);
+  return image;
 }
 
 export async function renderProduction(canvas, configuration, index, logo, {artworkOnly = false, pixelsPerInch = PPI} = {}) {

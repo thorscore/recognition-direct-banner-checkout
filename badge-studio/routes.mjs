@@ -1,3 +1,4 @@
+import {vectorPreview} from './vector-preview.mjs';
 import {readFile} from 'node:fs/promises';
 const pages = new Map([
   ['',['index.html','text/html; charset=utf-8']],
@@ -14,10 +15,11 @@ const pages = new Map([
 const headers={
   'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow, noarchive',
   'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
-  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; font-src 'self' blob:; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 };
 export async function studio(req,res,url){
   const key=url.pathname.slice('/badge-studio/'.length);
+  if(key==='vector-preview'&&req.method==='POST')return vectorPreview(req,res,url,headers);
   const packet=/^samples\/[a-f0-9]{32}\.txt$/.test(key);
   const entry=packet?[key,'application/octet-stream']:pages.get(key);
   if(!entry || !['GET','HEAD'].includes(req.method)) {res.writeHead(404,headers);res.end();return;}

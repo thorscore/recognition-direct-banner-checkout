@@ -1,4 +1,4 @@
-import {idStyle} from './layout.js';
+import {logoStyle} from './layout.js';
 import {attachments,mountingFields} from './attachments.js';
 import {CATALOG_VERSION,TIERS} from '/badge-preview/catalog.js';
 export function price(state){
@@ -11,6 +11,11 @@ const messages={
   ORDER_EMAIL_MISMATCH:'Use the email you signed in with, or open your letter link in a private browser window.',
   CONTACT_PHONE_INVALID:'Check the phone number or leave it blank.',
   EMAIL_INVALID:'Check your email address.',
+  ARTWORK_PREVIEW_BUSY:'The artwork preview is busy. Please try again in a minute.',
+  ARTWORK_COULD_NOT_BE_READ:'Check your logo and export a fresh PDF, SVG or PNG.',
+  SVG_SELF_CONTAINED_REQUIRED:'Use an SVG with embedded artwork and no external links.',
+  PDF_UNLOCKED_REQUIRED:'Use an unlocked PDF with your logo on page one.',
+  LOGO_INVALID:'We couldn’t read this logo. Please try another file.',
   PHOTO_STORAGE_FULL:'Please email us for help with a large team.',
   SHIPPING_ESTIMATES_DISABLED:'Online estimates are unavailable. Please email us for help.',
   ORDER_PICKUP_UNAVAILABLE:'Pickup is temporarily unavailable. Choose shipping or try again later.',
@@ -58,7 +63,7 @@ export function checkoutClient(){
       if(!job)job=await request(photo+'/jobs',{},session);
       const logo=await upload(s.logo?.file,'logo'),people=[];
       for(const p of s.people)people.push({id:p.id,firstLine:p.name.trim(),secondLine:p.title.trim(),copies:p.copies,photo:await upload(p.photo.file,'portrait'),organization:'',crop:p.crop});
-      const document={...job.document,layout:'clean-header.v1',orientation:'landscape',studio:idStyle(s.style,s.logo?.img),organization:contact.company,logo,logoScale:s.style.logoSize,
+      const document={...job.document,layout:'clean-header.v1',orientation:'landscape',studio:logoStyle(s.style,s.logo),organization:contact.company,logo,logoScale:s.style.logoSize,
         logoNotes:notes,color:s.style.primary,secondaryColor:s.style.accent,people,...mountingFields(s),delivery,printSides:'front-only'};
       const path=photo+'/jobs/'+job.id;
       job=await request(path,{document,expectedRevision:job.revision},session);
@@ -68,7 +73,7 @@ export function checkoutClient(){
     }else{
       const configuration={family:'duets',size:'1-5x3',stockColor:'white',frame:'none',fastener:s.fastener,dome:false,quantity:qty,expressOne:false,
         organization:contact.company,people:s.people.map(p=>({name:p.name.trim(),title:p.title.trim(),copies:p.copies})),
-        notes,delivery,textColor:s.style.ink,layout:'logo-top',textAlignment:'center',studio:s.style};
+        notes,delivery,textColor:s.style.ink,layout:'logo-top',textAlignment:'center',studio:logoStyle(s.style,s.logo)};
       const current=JSON.stringify([configuration,email,contact,destination,s.logo?.id]);
       if(current!==stamp){stamp=current;key=crypto.randomUUID();}
       payload={key,email,contact,configuration,subtotalCents:total,catalogVersion:CATALOG_VERSION,
