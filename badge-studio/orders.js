@@ -1,3 +1,4 @@
+import {idStyle} from './layout.js';
 import {attachments,mountingFields} from './attachments.js';
 import {CATALOG_VERSION,TIERS} from '/badge-preview/catalog.js';
 export function price(state){
@@ -57,7 +58,7 @@ export function checkoutClient(){
       if(!job)job=await request(photo+'/jobs',{},session);
       const logo=await upload(s.logo?.file,'logo'),people=[];
       for(const p of s.people)people.push({id:p.id,firstLine:p.name.trim(),secondLine:p.title.trim(),copies:p.copies,photo:await upload(p.photo.file,'portrait'),organization:'',crop:p.crop});
-      const document={...job.document,layout:'clean-header.v1',orientation:'landscape',studio:s.style,organization:contact.company,logo,logoScale:s.style.logoSize,
+      const document={...job.document,layout:'clean-header.v1',orientation:'landscape',studio:idStyle(s.style,s.logo?.img),organization:contact.company,logo,logoScale:s.style.logoSize,
         logoNotes:notes,color:s.style.primary,secondaryColor:s.style.accent,people,...mountingFields(s),delivery,printSides:'front-only'};
       const path=photo+'/jobs/'+job.id;
       job=await request(path,{document,expectedRevision:job.revision},session);

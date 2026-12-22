@@ -40,7 +40,10 @@ export function drawCard(doc,document,person,assets,{side='front',x=0,y=0,scale=
   const plan=scene(document.studio,{name:person.firstLine,title:person.secondLine},logo,(v,size,b)=>{font(doc,b?'bold':'regular');return doc.fontSize(size).widthOfString(v);},Boolean(mounting.slot));
   if(plan.warnings.length)fail(422,'TEXT_DOES_NOT_FIT');
   doc.save().scale(4);
-  for(const b of plan.blocks)doc.rect(b.x,b.y,b.w,b.h).fill(b.fill);
+  for(const b of plan.blocks){
+   if(b.radius)doc.roundedRect(b.x,b.y,b.w,b.h,b.radius).fill(b.fill);
+   else doc.rect(b.x,b.y,b.w,b.h).fill(b.fill);
+  }
   const [px,py,pw,ph]=plan.portrait;
   if(portrait){
    const crop=cropRect(portrait.width,portrait.height,person.crop,pw/ph);

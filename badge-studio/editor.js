@@ -1,4 +1,4 @@
-import {limits,templates,paint,validStudio} from './layout.js';
+import {limits,templates,paint,validStudio,idStyle} from './layout.js';
 import {attachments,optionLabel,lanyardColors,colorLabel} from './attachments.js';
 import {checkoutClient,price} from './orders.js';
 const $=id=>document.getElementById(id), usd=cents=>'$'+(cents/100).toFixed(2);
@@ -45,7 +45,7 @@ function trouble(msg){
   $('error').textContent=msg;$('error').focus();$('error').scrollIntoView({block:'center'});
 }
 function draw(canvas,p){
-  return paint(canvas,s.style,p,s.logo?.img,p.photo?.img||portrait,300,s.id&&attachments[s.fastener].slot);
+  return paint(canvas,idStyle(s.style,s.logo?.img),p,s.logo?.img,p.photo?.img||portrait,300,s.id&&attachments[s.fastener].slot);
 }
 // The compact preview never changes the size of the form or its scroll position.
 const dock=document.createElement('div'),mini=document.createElement('canvas'),indicator=document.createElement('span');

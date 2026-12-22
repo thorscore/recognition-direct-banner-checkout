@@ -10,7 +10,61 @@ export function validStudio(s,id) {
     typeof s.layout==='string' && Object.hasOwn(id?templates.id:templates.name,s.layout) &&
     colors.every(k=>typeof s[k]==='string' && /^#[0-9a-f]{6}$/i.test(s[k])) &&
     Object.entries(limits).every(([k,[a,b]])=>Number.isInteger(s[k])&&s[k]>=a&&s[k]<=b) &&
-    Object.keys(s).length===colors.length+Object.keys(limits).length+1;
+    (!Object.hasOwn(s,'logoLuma') || (id && Number.isInteger(s.logoLuma) && s.logoLuma>=0 && s.logoLuma<=1000)) &&
+    Object.keys(s).length===colors.length+Object.keys(limits).length+1+Number(Object.hasOwn(s,'logoLuma'));
+}
+// Store the measured logo ink with new ID designs. Older approved proofs retain their geometry.
+const channel=Array.from({length:256},(_,v)=>v<=10?v/3294.6:((v/255+.055)/1.055)**2.4);
+const luma=(r,g,b)=>.2126*channel[r]+.7152*channel[g]+.0722*channel[b];
+const surfaceLuma=hex=>luma(...hex.slice(1).match(/../g).map(pair=>parseInt(pair,16)));
+const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+export function measureInk(rgba){
+  // Ignore clear margins and weight antialiased edges by coverage.
+  const histogram=new Uint32Array(1001);
+  let weight=0,clear=0;
+  for(let i=0;i<rgba.length;i+=4){
+    const alpha=rgba[i+3];
+    if(alpha<24){clear++;continue;}
+    histogram[Math.round(luma(rgba[i],rgba[i+1],rgba[i+2])*1000)]+=alpha;
+    weight+=alpha;
+  }
+  if(!weight||clear<rgba.length/400)return null;
+  let seen=0;
+  return histogram.findIndex(n=>(seen+=n)>=weight/2);
+}
+const inkCache=new WeakMap();
+export function idStyle(style,logo){
+  if(!logo||!Object.hasOwn(templates.id,style.layout))return style;
+  if(!inkCache.has(logo)){
+    const canvas=document.createElement('canvas'),scale=Math.min(1,256/Math.max(logo.width,logo.height));
+    canvas.width=Math.max(1,Math.round(logo.width*scale));
+    canvas.height=Math.max(1,Math.round(logo.height*scale));
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(logo,0,0,canvas.width,canvas.height);
+    inkCache.set(logo,measureInk(ctx.getImageData(0,0,canvas.width,canvas.height).data));
+  }
+  const logoLuma=inkCache.get(logo);
+  return logoLuma===null?style:{...style,logoLuma};
+}
+function logoBackingFill(s,r,blocks){
+  if(!Number.isInteger(s.logoLuma))return null;
+  const ink=s.logoLuma/1000;
+  // Inspect the visible color under the mark, including when the customer moves it across a band.
+  const covers=(b,x,y)=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;
+  const low=[.02,.5,.98].some(dx=>[.02,.5,.98].some(dy=>{
+    const b=blocks.findLast(b=>covers(b,r.x+dx*r.w,r.y+dy*r.h));
+    return b&&contrast(ink,surfaceLuma(b.fill))<3;
+  }));
+  if(!low)return null;
+  const light=contrast(ink,1), dark=contrast(ink,surfaceLuma('#142033'));
+  if(light>=dark)return '#ffffff';
+  return contrast(ink,surfaceLuma(s.primary))>=3?s.primary:'#142033';
+}
+function logoBacking(r,slot,fill){
+  const px=5,py=3.5;
+  let top=r.y-py;
+  if(slot&&r.y>=slot.y+slot.h&&r.x-px<slot.x+slot.w&&r.x+r.w+px>slot.x)top=Math.max(top,slot.y+slot.h+1);
+  return {x:r.x-px,y:top,w:r.w+px*2,h:r.y+r.h+py-top,fill,radius:3};
 }
 // Centered 9/16 by 1/8 inch slot with a 1/8 inch top margin on a landscape ID.
 export const studioSlot=Object.freeze({x:101.25,y:9,w:40.5,h:9});
@@ -24,16 +78,23 @@ export function scene(s,person,logo,measure,punched=false) {
   const block=(x,y,w,h,fill)=>blocks.push({x,y,w,h,fill});
   const box=(x,y,w,h)=>{
     if(!logo)return;
-    const scale=Math.min(w/logo.width,h/logo.height)*s.logoSize/100;
-    const lw=logo.width*scale,lh=logo.height*scale;
-    logoRect={x:x+(w-lw)/2+s.logoX,y:y+(h-lh)/2+s.logoY,w:lw,h:lh};
-    const r=logoRect;
+    const place=(left,available)=>{
+      const scale=Math.min(available/logo.width,h/logo.height)*s.logoSize/100;
+      const lw=logo.width*scale,lh=logo.height*scale;
+      return {x:left+(available-lw)/2+s.logoX,y:y+(h-lh)/2+s.logoY,w:lw,h:lh};
+    };
+    let r=place(x,w);
+    const fill=id?logoBackingFill(s,r,blocks):null;
+    // On the portrait panel leave room on both sides for the backing and the divider.
+    if(fill&&l==='side')r=place(112.5,120);
+    logoRect=r;
     if(slot && r.x<slot.x+slot.w+2 && r.x+r.w>slot.x-2 && r.y<slot.y+slot.h+2 && r.y+r.h>slot.y-2){
       const top=slot.y+slot.h+2;
       const ratio=Math.min(1,(y+h-top)/r.h);
       r.x+=r.w*(1-ratio)/2;
       r.w*=ratio;r.h*=ratio;r.y=top;
     }
+    if(fill)blocks.push(logoBacking(r,slot,fill));
     if(r.x<0||r.x+r.w>width+.05||r.y<0||r.y+r.h>height+.05)warnings.push('Move the logo inside the badge or reduce its size.');
   };
   const line=(key,value,x,y,max,size,fill,bold,align=id?'left':'center')=>{
@@ -82,7 +143,11 @@ export function paint(canvas,style,person,logo,portrait,ppi=300,punched=false){
   const k=ppi/72;
   canvas.width=Math.round(plan.width*k);canvas.height=Math.round(plan.height*k);
   ctx.scale(k,k);ctx.beginPath();ctx.roundRect(0,0,plan.width,plan.height,9);ctx.clip();
-  for(const b of plan.blocks){ctx.fillStyle=b.fill;ctx.fillRect(b.x,b.y,b.w,b.h);}
+  for(const b of plan.blocks){
+    ctx.fillStyle=b.fill;
+    if(b.radius){ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,b.radius);ctx.fill();}
+    else ctx.fillRect(b.x,b.y,b.w,b.h);
+  }
   if(plan.portrait){
     const [x,y,w,h]=plan.portrait;
     ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,5);ctx.clip();
