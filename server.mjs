@@ -1,3 +1,4 @@
+import {bottleSizes,waterCatalog,waterAttachment,waterRequested} from "./water-design.mjs";
 import {ring20,ring20Requested,ring20Attachment,ring20Title,ring20Catalog} from "./ring20-design.mjs";
 import { bottle32Attachment, catalogBottleDesigner } from "./bottle32-design.mjs";
 import { createServer } from "node:http";
@@ -3643,6 +3644,8 @@ async function handlePolarCamelCheckout(req, res) {
   const { quantity, tier, unitPrice, totalPrice } = input;
   const coated30 = coatedRingneck30(input.variant.sku);
   const ringneck30 = coated30 || ["LTM7301", "LTM7351"].includes(input.variant.sku);
+  const waterArt = await waterAttachment(formData, input);
+  const waterChoice = (waterArt || waterRequested(formData)) ? bottleSizes[input.variant.sku] : null;
   const orderForm20 = ring20Requested(formData);
   const art20 = await ring20Attachment(formData, input);
   const coated20 = Object.hasOwn(ring20,input.variant.sku);
@@ -3651,7 +3654,7 @@ async function handlePolarCamelCheckout(req, res) {
   const variant = coated20 ? { ...input.variant,optionValue:ring20[input.variant.sku].title } : bottle32 ? { ...input.variant, optionValue: bottle32.option } : coated30 ? ringneck30Option(input.variant) : input.variant;
   const orderForm30 = ringneck30 && field(formData, "rd30_source") === "design-center";
   const designer30 = orderForm30 && coated30;
-  const designArtwork = designer30 ? await ringneck30Attachment(formData, variant) : art20 || bottle32;
+  const designArtwork = designer30 ? await ringneck30Attachment(formData, variant) : art20 || bottle32 || waterArt;
   const nativeLaunchRequested=field(formData,'rd_tumbler_flow')==='20oz-v1';
   const nativeTumblerLaunch=nativeLaunchRequested?tumblerPrivate?.authorizeLaunchSave({sku:variant.sku,quantity,email}):null;
   if(nativeLaunchRequested&&!nativeTumblerLaunch)return json(res,409,{error:'This checkout is paused. Use regular ordering.'},corsHeaders(req));
@@ -3670,6 +3673,7 @@ async function handlePolarCamelCheckout(req, res) {
     attribute("Pricing Tier", tier.label),
     attribute("Personalization Text", field(formData, "personalization_text", 5000)),
     attribute("Personalization File", personalizationFileUrl),
+    ...(waterChoice ? [attribute("Lid",waterChoice.lid),attribute("Bottle size",String(waterChoice.size)+" oz"),attribute("Decoration","Engraving")] : []),
     ...(orderForm20 ? [attribute("Lid",ring20[variant.sku].lid),attribute("Decoration","Engraving")] : []),
     ...(bottle32 ? [attribute("Lid", bottle32.lid), attribute("Decoration", bottle32.finish), attribute("Bottle variant", bottle32.variantId)] : []),
     ...(designArtwork ? [
@@ -3743,8 +3747,8 @@ async function handlePolarCamelCheckout(req, res) {
 
   return await addCustomOrderToCart(req, res, orderRecord, draftInput, {
     title: `${product.title} - ${variant.optionValue}`,
-    ...(orderForm30 || orderForm20 || bottle32 ? { useContact: true } : {}),
-    ...(designArtwork ? { description: (art20 ? art20.lid + " · " + variant.sku + " · " : bottle32 ? "Flip lid · " + variant.sku + " · " : "") + designArtwork.sides + " · Design " + designArtwork.reference } : {}),
+    ...(orderForm30 || orderForm20 || bottle32 || waterChoice ? { useContact: true } : {}),
+    ...(designArtwork ? { description: (waterArt ? waterArt.lid + " · " + variant.sku + " · " : art20 ? art20.lid + " · " + variant.sku + " · " : bottle32 ? "Flip lid · " + variant.sku + " · " : "") + designArtwork.sides + " · Design " + designArtwork.reference } : {}),
     quantity,
     totalPrice,
     deliveryMethod,
@@ -4699,7 +4703,7 @@ function polarCamelCardsHtml(products, activeHandle = "") {
         <strong>${escapeHtml(product.title)}</strong>
         <span>${escapeHtml(category.title)} - ${escapeHtml(optionLabel)}</span>
         <span class="option-preview">${visibleOptions}${moreOptions}</span>
-        <em>${defaultVariant?.designerUrl && Object.hasOwn(ring20,defaultVariant.sku) ? escapeHtml(defaultVariant.optionValue) + " · $" + polarCamelTier(defaultVariant,1).unitPrice.toFixed(2) + " for one" : "Starts at $" + startingPrice.toFixed(2) + " each"}</em>
+        <em>${defaultVariant?.designerUrl && (Object.hasOwn(ring20,defaultVariant.sku) || Object.hasOwn(bottleSizes,defaultVariant.sku)) ? escapeHtml(defaultVariant.optionValue) + " · $" + polarCamelTier(defaultVariant,1).unitPrice.toFixed(2) + " for one" : "Starts at $" + startingPrice.toFixed(2) + " each"}</em>
       </button>`;
     const designUrl = defaultVariant?.designerUrl || defaultVariant?.designer30Url;
     if (!designUrl) return card;
@@ -4707,7 +4711,7 @@ function polarCamelCardsHtml(products, activeHandle = "") {
     const each = polarCamelTier(defaultVariant, 1).unitPrice.toFixed(2);
     return `<div class="ringneck-choice">${card}
       <a class="ringneck-design" href="${escapeHtml(designUrl)}" target="_top" rel="noopener"
-         aria-label="Design Online · ${escapeHtml(product.title)} · $${each} for one">Design Online<small>${Object.hasOwn(ring20,defaultVariant.sku) ? choices + " coated colors" : choices + " colors · $" + each + " for one"}</small></a>
+         aria-label="Design Online · ${escapeHtml(product.title)} · $${each} for one">Design Online<small>${Object.hasOwn(ring20,defaultVariant.sku) || Object.hasOwn(bottleSizes,defaultVariant.sku) ? choices + " coated colors" : choices + " colors · $" + each + " for one"}</small></a>
     </div>`;
   }).join("");
 }
@@ -4762,7 +4766,7 @@ function polarCamelDefaultVariant(product, index = 0) {
 function polarCamelPageHtml(categorySlug = "") {
   const products = polarCamelProducts.map((product) => {
     const labeled = ringneck30CatalogLabel(product);
-    if (labeled === product) return catalogBottleDesigner(ring20Catalog(product));
+    if (labeled === product) return waterCatalog(catalogBottleDesigner(ring20Catalog(product)));
     return { ...labeled, variants: labeled.variants.map((variant) => coatedRingneck30(variant.sku)
       ? { ...variant, designer30Url: "https://recognition-direct.com/pages/polar-camel?view=rd-30-colors&sku=" + variant.sku + "#rd-design-" + variant.sku }
       : variant) };
