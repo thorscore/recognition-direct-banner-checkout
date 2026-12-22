@@ -1,3 +1,4 @@
+import {validStudio} from '../public/badge-preview/studio.js';
 import {FIXED_SIZES,STANDARD_COLORS,DUETS_COLORS,TIERS,FAMILIES,CATALOG_VERSION,CORNER_RADII,TEXT_SIZE} from './catalog.mjs';
 export const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const reject=code=>{throw Error(code);};
@@ -10,8 +11,9 @@ export function validateSize(size){
  return size;
 }
 export function normalizeDraft(input,{sizes=FIXED_SIZES,duetsColors=DUETS_COLORS}={}){
- if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['family','size','stockColor','frame','fastener','dome','quantity','expressOne','organization','people','notes','delivery','textColor','layout','textAlignment','cornerRadius','textSize','textVerticalPosition'].includes(k)))reject('UNEXPECTED_FIELDS');
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['family','size','stockColor','frame','fastener','dome','quantity','expressOne','organization','people','notes','delivery','textColor','layout','textAlignment','cornerRadius','textSize','textVerticalPosition','studio'].includes(k)))reject('UNEXPECTED_FIELDS');
  if(typeof input.family!=='string'||!Object.hasOwn(FAMILIES,input.family))reject('BADGE_FAMILY_REQUIRED');
+ if(Object.hasOwn(input,'studio')&&(!validStudio(input.studio,false)||input.size!=='1-5x3'||input.family!=='duets'||input.stockColor!=='white'||input.frame!=='none'||input.expressOne||input.dome))reject('OPTION_INVALID');
  const family=FAMILIES[input.family];
  const size=sizes.find(s=>s.id===input.size);if(!size)reject('OFFERED_FIXED_SIZE_REQUIRED');validateSize(size);
  if(!['none','silver','gold'].includes(input.frame)||!['pin','magnetic'].includes(input.fastener)||typeof input.dome!=='boolean'||typeof input.expressOne!=='boolean')reject('OPTION_INVALID');
@@ -48,6 +50,7 @@ export function priceDraft(input,config){
 export function readiness(input,config){const d=normalizeDraft(input,config),price=priceDraft(draftInput(d),config),size=(config?.sizes??FIXED_SIZES).find(s=>s.id===d.size);return {localReviewReady:true,checkoutEnabled:false,productionEnabled:false,price,missingDecisions:d.family==='standard'&&size.frameEligibility==='pending'?['New small-size frame compatibility']:[],internalManufacturingSkuVerified:false};}
 export function draftInput(d) {
   const fields = ['family','size','stockColor','frame','fastener','dome','quantity','expressOne','organization','people','notes','delivery','textColor','layout'];
+  if (Object.hasOwn(d,'studio')) fields.push('studio');
   // Omitting the default keeps earlier snapshots and retry fingerprints valid.
   if (Object.hasOwn(d, 'textAlignment') && d.textAlignment !== 'left') fields.push('textAlignment');
   if (Object.hasOwn(d, 'textSize') && d.textSize !== TEXT_SIZE.default) fields.push('textSize');

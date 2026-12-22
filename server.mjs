@@ -6204,6 +6204,7 @@ const server = createServer(async (req, res) => {
       else json(res,503,{error:'PRIVATE_TUMBLER_PREVIEW_UNAVAILABLE'});
       return;
     }
+    if(url.pathname.startsWith('/badge-studio/')) return await (await import('./badge-studio/routes.mjs')).studio(req,res,url);
     if(url.pathname==='/photo-id'||url.pathname.startsWith('/photo-id/')){
       if(photoIdOrders)await photoIdOrders.handle(req,res,url);
       else {res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});res.end('Photo ID ordering is temporarily unavailable. Please call (619) 465-0055.');}

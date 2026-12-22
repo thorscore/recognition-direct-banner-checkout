@@ -1,3 +1,4 @@
+import {scene} from '../public/badge-preview/studio.js';
 import PDFDocument from 'pdfkit';
 import {fileURLToPath} from 'node:url';
 import {CARD,cropRect,logoSourceRect,ATTACHMENTS} from './shared/model.mjs';
@@ -34,7 +35,24 @@ export function drawCard(doc,document,person,assets,{side='front',x=0,y=0,scale=
  const layout=layoutFor(document),g=layout.geometry;
  doc.save().translate(x,y).scale(scale).roundedRect(0,0,g.width,g.height,g.cornerRadius).clip().rect(0,0,g.width,g.height).fill('#ffffff');
  const mounting=mountingGeometry(document.attachment,document.punch,document);
- if(side==='front'){
+ if(side==='front' && document.studio){
+  const logo=assets.get(document.logo), portrait=assets.get(person.photo);
+  const plan=scene(document.studio,{name:person.firstLine,title:person.secondLine},logo,(v,size,b)=>{font(doc,b?'bold':'regular');return doc.fontSize(size).widthOfString(v);});
+  if(plan.warnings.length)fail(422,'TEXT_DOES_NOT_FIT');
+  doc.save().scale(4);
+  for(const b of plan.blocks)doc.rect(b.x,b.y,b.w,b.h).fill(b.fill);
+  const [px,py,pw,ph]=plan.portrait;
+  if(portrait){
+   const crop=cropRect(portrait.width,portrait.height,person.crop,pw/ph);
+   doc.save().roundedRect(px,py,pw,ph,5).clip();
+   source(doc,portrait,crop,{x:px,y:py,width:pw,height:ph});doc.restore();
+  }else doc.rect(px,py,pw,ph).fill('#edf2f7');
+  if(logo){const b=plan.logoRect;doc.image(logo.normalized,b.x,b.y,{width:b.w,height:b.h});}
+  for(const r of plan.lines){
+   font(doc,r.bold?'bold':'regular');doc.fontSize(r.size).fillColor(r.fill).text(r.value,r.x,r.y,{lineBreak:false,baseline:'alphabetic'});
+  }
+  doc.restore();
+ }else if(side==='front'){
   drawFrame(doc,document,layout);
   const box=layout.photo,portrait=assets.get(person.photo);
   if(portrait){const crop=cropRect(portrait.width,portrait.height,person.crop,box.w/box.h);source(doc,portrait,{x:crop.x,y:crop.y,width:crop.width,height:crop.height},{x:box.x,y:box.y,width:box.w,height:box.h});}
@@ -96,7 +114,7 @@ export async function proofPdf(document,assets,{id,revision,subtotalCents,live=f
   const detailsTop=128+trim.height+28;
   font(doc,'bold');doc.fillColor('#152946').fontSize(14).text('Badge and order details',36,detailsTop);
   font(doc);doc.fontSize(11);const slot=mountingGeometry(document.attachment,document.punch,document).slot;
-  const details=[['Name / display lines',[p.firstLine,p.secondLine].filter(Boolean).join(' / ')],['Organization',p.organization||document.organization||'(none)'],['Copies of this person',String(p.copies)],['Size / material',`${g.widthInches} x ${g.heightInches} in, ${g.orientation==='portrait'?'portrait':'landscape'} white glossy PVC`],['Design layout',layout.label],['Thickness / corners','1/32 in thick; 1/8 in rounded corners'],['Printed sides',document.printSides==='front-only'?'Front only':'Front and back'],['Design colors',document.color+' / '+document.secondaryColor],['Attachment',ATTACHMENTS[document.attachment].label+(document.attachment==='lanyard'?' — '+document.lanyardColor:'')],['Punch',slot?'9/16 x 1/8 in rounded slot, centered; 1/8 in top-edge gap':'Unpunched'],['Logo',document.logo?`${document.logoScale}% size; crop L/R/T/B ${Object.values(document.logoCrop).map(n=>Math.round(n*100)+'%').join(' / ')}`:'No logo'],['Photo crop',`Zoom ${p.crop.zoom.toFixed(2)}; horizontal ${Math.round(p.crop.x*100)}%; vertical ${Math.round(p.crop.y*100)}%`],['Delivery',document.delivery==='troy'?'Pickup: 8680 Troy St., Spring Valley, CA 91977':live?'Shipping — see your Shopify order for the final total':'Shipping — test checkout calculates final total'],['Badge subtotal',Number.isSafeInteger(subtotalCents)?'$'+(subtotalCents/100).toFixed(2)+' before shipping and tax':'Not checked out']];
+  const details=[['Name / display lines',[p.firstLine,p.secondLine].filter(Boolean).join(' / ')],['Organization',p.organization||document.organization||'(none)'],['Copies of this person',String(p.copies)],['Size / material',`${g.widthInches} x ${g.heightInches} in, ${g.orientation==='portrait'?'portrait':'landscape'} white glossy PVC`],['Design layout',document.studio?'Badge studio / '+document.studio.layout:layout.label],['Thickness / corners','1/32 in thick; 1/8 in rounded corners'],['Printed sides',document.printSides==='front-only'?'Front only':'Front and back'],['Design colors',document.color+' / '+document.secondaryColor],['Attachment',ATTACHMENTS[document.attachment].label+(document.attachment==='lanyard'?' — '+document.lanyardColor:'')],['Punch',slot?'9/16 x 1/8 in rounded slot, centered; 1/8 in top-edge gap':'Unpunched'],['Logo',document.logo?`${document.logoScale}% size; crop L/R/T/B ${Object.values(document.logoCrop).map(n=>Math.round(n*100)+'%').join(' / ')}`:'No logo'],['Photo crop',`Zoom ${p.crop.zoom.toFixed(2)}; horizontal ${Math.round(p.crop.x*100)}%; vertical ${Math.round(p.crop.y*100)}%`],['Delivery',document.delivery==='troy'?'Pickup: 8680 Troy St., Spring Valley, CA 91977':live?'Shipping — see your Shopify order for the final total':'Shipping — test checkout calculates final total'],['Badge subtotal',Number.isSafeInteger(subtotalCents)?'$'+(subtotalCents/100).toFixed(2)+' before shipping and tax':'Not checked out']];
   let y=detailsTop+31;for(const [label,value]of details){font(doc);doc.fontSize(11);const h=doc.heightOfString(value,{width:355}),rowHeight=Math.max(20,h+7);if(y+rowHeight>710){footer();pdf.page();y=50;font(doc,'bold');doc.fillColor('#152946').fontSize(14).text('Badge and order details (continued)',36,y);y+=30;}font(doc,'bold');doc.fontSize(11).fillColor('#253b55').text(label,36,y,{width:155});font(doc);doc.text(value,196,y,{width:355});y+=rowHeight;}
   if(document.logoNotes){font(doc);doc.fontSize(11);const noteHeight=doc.heightOfString(document.logoNotes,{width:530});if(y+19+noteHeight>710){footer();pdf.page();y=40;}font(doc,'bold');doc.text('Private layout notes',36,y);font(doc);doc.text(document.logoNotes,36,y+19,{width:530});}
   footer();

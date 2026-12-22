@@ -1,0 +1,174 @@
+import {limits,templates,paint,validStudio} from './layout.js';
+import {checkoutClient,price} from './orders.js';
+const $=id=>document.getElementById(id), usd=cents=>'$'+(cents/100).toFixed(2);
+const by=(id,event,fn)=>$(id).addEventListener(event,fn);
+const person=(name='',title='')=>({id:crypto.randomUUID(),name,title,copies:1,photo:null,crop:{x:.5,y:.5,zoom:1}});
+const bytes=raw=>Uint8Array.from(atob(raw.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt());
+let s,template,original,portrait,active=0,reviewing=false,busy=false,quoted=false;
+const client=checkoutClient(),current=()=>s.people[active];
+async function image(url){const img=new Image();img.src=url;await img.decode();return img;}
+async function asset(file){
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024)throw Error('Use a PNG, JPG or WebP file up to 5 MB.');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await image(url);
+    if(img.width*img.height>32000000)throw Error('Choose a smaller image, up to 32 megapixels.');
+    const base64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(file);});
+    return {file,img,base64,id:crypto.randomUUID()};
+  }finally{URL.revokeObjectURL(url);}
+}
+async function openTemplate(){
+  const key=location.hash.slice(1);
+  if(!/^[a-zA-Z0-9_-]{22}$/.test(key))throw Error();
+  const raw=bytes(key);
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
+  const tag=Array.from(hash.slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+  const url=new URL('./samples/'+tag+'.txt',location.href);
+  const tracking=new URLSearchParams(location.search);
+  if(tracking.get('utm_source')==='direct_mail'&&tracking.get('utm_medium')==='print'&&tracking.get('utm_campaign')==='new_year_new_badges_2027'&&['home_care','dental'].includes(tracking.get('utm_content'))){
+    for(const k of ['utm_source','utm_medium','utm_campaign','utm_content'])url.searchParams.set(k,tracking.get(k));
+  }
+  const res=await fetch(url,{cache:'no-store',credentials:'omit'});if(!res.ok)throw Error();
+  const data=new Uint8Array(await res.arrayBuffer()),secret=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const obj=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},secret,data.slice(12))));
+  if(!validStudio(obj.style,obj.photo))throw Error();
+  return obj;
+}
+function invalidate(){
+  quoted=false;$('checkout').hidden=true;$('quote').hidden=false;$('summary').textContent='';$('error').textContent='';
+  const ship=$('delivery').value==='ship';
+  $('pickup').hidden=ship;$('address').hidden=!ship;$('address').querySelectorAll('input').forEach(el=>el.disabled=!ship);
+  $('quote').textContent=ship?'Calculate shipping':'Confirm free pickup';
+}
+function trouble(msg){
+  $('error').textContent=msg;$('error').focus();$('error').scrollIntoView({block:'center'});
+}
+function draw(canvas,p){
+  return paint(canvas,s.style,p,s.logo?.img,p.photo?.img||portrait);
+}
+function render(){
+  const p=current(),n=s.people.length,{qty,cents,total}=price(s);
+  const plan=draw($('face'),p);
+  $('face').setAttribute('aria-label',[s.id?'Photo ID':'Name badge',p.name,p.title].join(', '));
+  $('who').textContent=p.name.trim()||'New team member';
+  $('count').textContent='Person '+(active+1)+' of '+n;
+  $('prev').disabled=active===0;$('next').disabled=active>=n-1;$('remove').disabled=n===1;$('add').disabled=n>=(s.id?50:100);
+  $('breakdown').textContent=qty+' × '+usd(cents)+' each';
+  const tooMany=qty>(s.id?50:1499);
+  $('total').textContent=tooMany?'By quote':usd(total);
+  $('notice').textContent=tooMany?'Please email us for a larger order.':plan.warnings[0]||(!p.name.trim()||sampleName(p)?'Replace the sample name with a team member’s name.':s.id&&!p.photo?'Add a staff photo to replace the sample.':'');
+  const r=plan.logoRect;
+  const low=r&&Math.min(s.logo.img.width*72/r.w,s.logo.img.height*72/r.h)<300;
+  $('quality').textContent=low?'This logo may look soft when printed. Replace it with a high-resolution file or email us the original before printing.':'';
+}
+function sampleName(p){return p.name.trim().replace(/\s+/g,' ').toLowerCase()===template.name.toLowerCase();}
+function fill(){
+  const p=current();
+  for(const [key,val] of Object.entries({person:p.name,title:p.title,copies:p.copies,...s.style}))$(key).value=val;
+  $('image').value='';$('crop').hidden=!p.photo;
+  for(const k of ['zoom','x','y'])$(k).value=p.crop[k];
+  for(const el of document.querySelectorAll('input[type=range]'))el.previousElementSibling.value=el.value;
+  render();
+}
+function change(){invalidate();render();}
+function addTools(){
+  for(const [k,label] of Object.entries({primary:'Main',accent:'Accent',ink:'Name',sub:'Title',paper:'Background'})){
+    const el=document.createElement('input'),wrap=document.createElement('label');el.id=k;el.type='color';
+    wrap.append(label,el);$('colors').append(wrap);
+    el.oninput=()=>{s.style[k]=el.value;change();};
+  }
+  const ranges={...limits,zoom:[1,3],x:[0,1],y:[0,1]};
+  for(const [k,[min,max]] of Object.entries(ranges)){
+    const crop=k.length<=4,part=crop?'crop':k.replace(/[XY]$|Size$/,'');
+    const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output');
+    const what=crop?{zoom:'Photo zoom',x:'Photo left / right',y:'Photo up / down'}[k]:part[0].toUpperCase()+part.slice(1)+(k.endsWith('Size')?' size (%)':k.endsWith('X')?' left / right':' up / down');
+    el.id=k;el.type='range';el.min=min;el.max=max;el.step=crop?.01:1;label.append(what,out,el);$(crop?'crop':part+'Tools').append(label);
+    el.oninput=()=>{(crop?current().crop:s.style)[k]=+el.value;out.value=el.value;change();};
+  }
+}
+function selectPerson(index){active=index;fill();}
+function review(on){
+  reviewing=on;invalidate();$('consent').checked=false;
+  $('order').hidden=!on;$('design').hidden=on;
+  if(on){
+    $('team').replaceChildren();
+    for(const [index,p] of s.people.entries()){
+      const li=document.createElement('li'),canvas=document.createElement('canvas'),text=document.createElement('span');
+      const plan=draw(canvas,p);
+      const problem=!p.name.trim()||sampleName(p)?'Enter a team member’s name to replace the sample.':s.id&&!p.photo?'Choose a staff photo for '+p.name+'.':!(Number.isInteger(p.copies)&&p.copies>=1)?'Enter a whole number of copies.':plan.warnings[0];
+      if(problem){review(false);selectPerson(index);trouble(problem);return;}
+      text.textContent=p.name+' × '+p.copies+(p.title?'\n'+p.title:'');li.append(canvas,text);$('team').append(li);
+    }
+    if(price(s).qty>(s.id?50:1499)){review(false);trouble('Please email us for a quote for this many badges.');return;}
+  }
+  document.body.classList.toggle('editing',!on&&scrollY>300);
+  (on?$('order'):$('studio')).scrollIntoView({block:'start'});
+}
+function wire(){
+  for(const [id,key] of [['person','name'],['title','title'],['copies','copies']])by(id,'input',()=>{current()[key]=id==='copies'?Number($(id).value):$(id).value;change();});
+  by('layout','change',()=>{
+    const l=$('layout').value;
+    if(l==='band')s.style.sub='#ffffff';else if(s.style.layout==='band')s.style.sub='#142033';
+    s.style.layout=l;invalidate();fill();
+  });
+  by('fastener','change',()=>{s.fastener=$('fastener').value;change();});
+  by('add','click',()=>{s.people.push(person('',current().title));selectPerson(s.people.length-1);$('person').focus();});
+  by('remove','click',()=>{if(s.people.length>1&&(!current().name||confirm('Remove this person and their copies?'))){s.people.splice(active,1);selectPerson(Math.min(active,s.people.length-1));}});
+  by('prev','click',()=>selectPerson(active-1));by('next','click',()=>selectPerson(active+1));
+  for(const id of ['image','logo'])by(id,'change',async()=>{
+    const file=$(id).files[0],p=current();if(!file||busy)return;
+    busy=true;$('studio').inert=true;
+    try{
+      const art=await asset(file);
+      if(id==='logo')s.logo=art;else{p.photo=art;p.crop={x:.5,y:.5,zoom:1};}
+      invalidate();fill();
+    }catch(e){$('studio').inert=false;trouble(e.message||'Please choose a different image.');}
+    finally{busy=false;$('studio').inert=false;$(id).value='';}
+  });
+  by('restore','click',()=>{s.logo=original;change();});by('clear','click',()=>{s.logo=null;change();});
+  by('reset','click',()=>{s.style={...template.style};s.logo=original;invalidate();fill();});
+  by('review','click',()=>review(true));by('back','click',()=>review(false));
+  by('order','input',invalidate);by('delivery','change',invalidate);
+  by('studio','keydown',e=>{if(!reviewing&&e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault();});
+  by('studio','submit',async e=>{
+    e.preventDefault();if(!reviewing||busy||!$('consent').checked)return;
+    const val=k=>$(k).value.trim();
+    if(!val('org')||!val('buyer')){trouble('Please enter your name and company.');return;}
+    const delivery=val('delivery'),destination={address1:val('street'),address2:val('unit'),city:val('city'),provinceCode:val('state').toUpperCase(),zip:val('zip'),countryCode:'US'};
+    if(delivery==='troy')Object.assign(destination,{address1:'',address2:'',city:'',provinceCode:'',zip:''});
+    const contact={company:val('org'),name:val('buyer'),phone:val('phone')};
+    const details={destination,delivery,contact,email:val('email').toLowerCase(),notes:val('notes')};
+    busy=true;$('studio').inert=true;$('error').textContent='';
+    $('summary').textContent=quoted?'Opening your Shopify checkout…':'Checking your order and delivery…';
+    try{
+      if(quoted){location.assign(await client.submit());return;}
+      const shipping=await client.prepare(s,details);
+      $('summary').textContent=(delivery==='ship'?'Shipping '+usd(shipping):'Free pickup')+' · '+usd(price(s).total+shipping)+' before tax';
+      quoted=true;$('quote').hidden=true;$('checkout').hidden=false;
+    }catch(err){invalidate();$('studio').inert=false;trouble(err.message);}
+    finally{busy=false;$('studio').inert=false;}
+  });
+  window.addEventListener('scroll',()=>document.body.classList.toggle('editing',!reviewing&&scrollY>300),{passive:true});
+  window.addEventListener('pageshow',e=>{if(e.persisted){$('studio').inert=false;invalidate();}});
+}
+by('find','submit',e=>{e.preventDefault();location.hash=$('key').value.trim();location.reload();});
+window.addEventListener('hashchange',()=>location.reload());
+async function start(){
+  template=await openTemplate();
+  original=await asset(new File([bytes(template.logo)],'logo.png',{type:'image/png'}));
+  const id=template.photo;
+  if(id){
+    portrait=await image('./portrait.jpg');
+    await Promise.all([document.fonts.load('700 18px Studio'),document.fonts.load('400 14px Studio')]);
+  }
+  s={id,logo:original,people:[person(template.name,template.title)],style:{...template.style},fastener:id?'none':'magnetic'};
+  $('company').textContent=template.company;$('org').value=template.company;
+  $('intro').textContent='We started with your logo. Edit the sample, add your team and review each badge before checkout.';
+  $('type').textContent=id?'Team ordering · Photo IDs':'Team ordering · Name badges';
+  $('headshot').hidden=!id;$('size').textContent=id?'3⅜ × 2⅛ in · Front only':'3 × 1½ in · Full color';
+  $('copies').max=id?50:1499;
+  for(const [k,v] of Object.entries(id?templates.id:templates.name))$('layout').add(new Option(v,k));
+  for(const [k,v] of Object.entries(id?{none:'No attachment',magnet:'Magnetic back (+$2.25)',pin:'Pin back'}:{magnetic:'Magnetic back',pin:'Pin back'}))$('fastener').add(new Option(v,k));
+  addTools();wire();fill();$('app').hidden=false;$('gate').hidden=true;
+}
+start().catch(()=>{$('loading').textContent=location.hash?'We couldn’t open this sample. Scan your letter again or email us for help.':'Scan the QR code on your letter or enter your design code below.';});

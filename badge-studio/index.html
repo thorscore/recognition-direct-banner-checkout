@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>Team badge designer | Recognition Direct</title>
+<link rel="stylesheet" href="./studio.css"><script type="module" src="./editor.js"></script>
+</head><body>
+<header><div class="wrap"><a href="https://recognition-direct.com/"><img src="./brand.png" width="193" height="44" alt="Recognition Direct"></a>
+<a href="mailto:info@recognition-direct.com">Email Roth</a></div></header>
+<main class="wrap">
+<section id="gate"><h1>Open your badge design</h1><p id="loading" role="status">Looking for your sample…</p>
+<form id="find"><label>Code from your letter<input id="key" required autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="32"></label><button>Open design</button></form>
+<p><a href="https://recognition-direct.com/pages/name-badges">Start a new name badge</a> · <a href="https://recognition-direct.com/pages/photo-id-badges">Start a new photo ID</a></p></section>
+<div id="app" hidden>
+<div class="intro"><p class="kicker" id="type"></p><h1 id="company"></h1><p id="intro"></p></div>
+<form id="studio">
+<div class="grid">
+<aside><div class="preview">
+<div class="top"><strong id="who">Your design</strong><span id="size"></span></div>
+<div class="surface"><canvas id="face" aria-label="Badge front"></canvas></div>
+<div class="nav"><button type="button" id="prev" class="link" aria-label="Previous badge">‹</button><span id="count"></span><button id="next" type="button" class="link" aria-label="Next badge">›</button></div>
+<p id="notice" role="status"></p>
+<div class="price"><span id="breakdown"></span><strong id="total"></strong></div>
+<p class="muted">Subtotal before shipping and tax. Free pickup in Spring Valley.</p>
+</div><p class="note">We’ll email a PDF proof after checkout. We print only after you approve it.</p></aside>
+<div class="form">
+<div id="design">
+<section><h2>Who’s on the badge?</h2>
+<div class="line"><label>Display name<input id="person" required maxlength="100" autocomplete="off"></label>
+<label>Job title<input id="title" maxlength="100" autocomplete="off"></label></div>
+<div id="headshot"><label>Staff photo<input type="file" id="image" accept="image/jpeg,image/png,image/webp"></label>
+<div id="crop" hidden></div></div>
+<div class="row"><label>Copies<input id="copies" type="number" min="1" max="1499" required step="1"></label>
+<button type="button" class="light" id="add">+ Add person</button><button class="link remove" type="button" id="remove">Remove</button></div>
+</section>
+<section><h2>Team design</h2><p class="muted">These settings apply to everyone in this order.</p>
+<label>Layout<select id="layout"></select></label>
+<details><summary>Logo and placement</summary>
+<label>Replace logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<p class="muted">Use a high-resolution PNG, JPG or WebP up to 5 MB.</p>
+<div class="row"><button type="button" class="link" id="restore">Restore logo</button><button type="button" class="link remove" id="clear">Remove logo</button></div>
+<div id="logoTools"></div></details>
+<details><summary>Colors and lettering</summary><div id="colors"></div><div id="nameTools"></div><div id="titleTools"></div></details>
+<button type="button" id="reset" class="link">Reset layout, colors and logo</button>
+</section>
+<section><h2>Order details</h2>
+<label>Backing<select id="fastener"></select></label>
+<label>Proof notes <span class="muted">(optional)</span><textarea id="notes" rows="2" maxlength="1300" placeholder="Anything you’d like us to check?"></textarea></label>
+<p class="muted" id="quality"></p>
+<button type="button" class="primary" id="review">Review badges</button>
+</section>
+</div>
+<div id="order" hidden>
+<section><button type="button" id="back" class="link">‹ Edit badges</button><h2>Review your team</h2><ul id="team"></ul>
+<label class="check"><input type="checkbox" id="consent" required><span>I checked the names and designs and have permission to use the artwork and photos.</span></label>
+</section>
+<section id="contact"><h2>Where should we send the proof?</h2>
+<label>Company<input id="org" maxlength="100" autocomplete="organization" required></label>
+<label>Contact name<input id="buyer" required maxlength="120" autocomplete="name"></label>
+<label>Email<input id="email" type="email" required maxlength="254" autocomplete="email"></label>
+<label>Phone (optional)<input id="phone" type="tel" maxlength="50" autocomplete="tel"></label>
+<label>Delivery<select id="delivery"><option value="ship">U.S. shipping</option><option value="troy">Free pickup in Spring Valley</option></select></label>
+<p id="pickup" hidden>Pick up at 8680 Troy St., Spring Valley, CA 91977.</p>
+<div id="address">
+<label>Street address<input id="street" required maxlength="200" autocomplete="shipping address-line1"></label>
+<label>Suite or unit (optional)<input id="unit" maxlength="100" autocomplete="shipping address-line2"></label>
+<label>City<input id="city" required autocomplete="shipping address-level2" maxlength="100"></label>
+<div class="line"><label>State<input id="state" required maxlength="2" pattern="[A-Za-z]{2}" autocomplete="shipping address-level1" placeholder="CA"></label>
+<label>ZIP code<input id="zip" required maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" autocomplete="shipping postal-code"></label></div></div>
+<p id="summary" aria-live="polite"></p><button class="primary" id="quote" type="submit">Calculate shipping</button>
+<button class="primary" id="checkout" type="submit" hidden>Continue to Shopify checkout</button>
+</section></div>
+<p id="error" role="alert" tabindex="-1"></p>
+</div></div></form></div>
+</main><footer class="wrap"><strong>Recognition Direct</strong><a href="mailto:info@recognition-direct.com">info@recognition-direct.com</a><a href="https://recognition-direct.com/policies/privacy-policy">Privacy</a></footer>
+</body></html>

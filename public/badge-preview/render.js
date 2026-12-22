@@ -48,6 +48,15 @@ export async function productionLogo(saved, options) {
 
 export async function renderProduction(canvas, configuration, index, logo, {artworkOnly = false, pixelsPerInch = PPI} = {}) {
   if (![PPI, 1200].includes(pixelsPerInch)) throw new Error('Unsupported production resolution.');
+  if (configuration.design.studio) {
+    const {paint} = await import('./studio.js');
+    const person=configuration.design.people[index], size=FIXED_SIZES.find(s=>s.id===configuration.design.size);
+    const view=paint(canvas,configuration.design.studio,person,logo,null,pixelsPerInch), k=PPI/72;
+    const b=view.logoRect;
+    return {width:900,height:450,size,standard:false,alignment:'center',person,stock:DUETS_COLORS.find(c=>c.id==='white'),
+      warnings:view.warnings,logoRect:b?{x:b.x*k,y:b.y*k,w:b.w*k,h:b.h*k}:null,
+      lines:view.lines.map(r=>({...r,x:r.x*k,y:r.y*k,size:r.size*k,fontPoints:r.size,weight:r.bold?700:400}))};
+  }
   const context = canvas.getContext('2d');
   const measure = (value, fontSize, weight, alignment) => {
     context.font = weight + ' ' + fontSize + 'px system-ui';
