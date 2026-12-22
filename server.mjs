@@ -481,12 +481,14 @@ function polarCamelCategoryForProduct(product) {
   return POLAR_CAMEL_CATEGORY_BY_ID.get("barware-gifts");
 }
 
+// Hold these two options while their exact JDS templates are unavailable.
+const polarCamelTemplateHolds = new Set(["DCS303S", "PCG116"]);
 const polarCamelProducts = (polarCamelData.products || [])
   .filter((product) => !/sublimatable/i.test(product.title || ""))
   .map((product) => ({
     ...product,
     categoryId: polarCamelCategoryForProduct(product)?.id || "barware-gifts",
-    variants: (product.variants || []).filter((variant) => !/sublimatable/i.test([
+    variants: (product.variants || []).filter((variant) => !polarCamelTemplateHolds.has(variant.sku) && !/sublimatable/i.test([
       variant.title,
       variant.optionValue,
       variant.description,
