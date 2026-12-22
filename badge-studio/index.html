@@ -44,14 +44,16 @@
 <button type="button" id="reset" class="link">Reset layout, colors and logo</button>
 </section>
 <section><h2>Order details</h2>
-<label>Backing<select id="fastener"></select></label>
+<label><span id="fastenerLabel">Backing</span><select id="fastener"></select></label>
+<label id="colorField" hidden>Lanyard color<select id="lanyardColor" disabled></select></label>
+<p class="muted" id="attachmentHelp" role="status" hidden></p>
 <label>Proof notes <span class="muted">(optional)</span><textarea id="notes" rows="2" maxlength="1300" placeholder="Anything you’d like us to check?"></textarea></label>
 <p class="muted" id="quality"></p>
 <button type="button" class="primary" id="review">Review badges</button>
 </section>
 </div>
 <div id="order" hidden>
-<section><button type="button" id="back" class="link">‹ Edit badges</button><h2>Review your team</h2><ul id="team"></ul>
+<section><button type="button" id="back" class="link">‹ Edit badges</button><h2>Review your team</h2><p id="mountSummary" hidden></p><ul id="team"></ul>
 <label class="check"><input type="checkbox" id="consent" required><span>I checked the names and designs and have permission to use the artwork and photos.</span></label>
 </section>
 <section id="contact"><h2>Where should we send the proof?</h2>

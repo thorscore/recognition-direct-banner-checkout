@@ -1,3 +1,4 @@
+import {attachments,colorLabel} from '../badge-studio/attachments.js';
 import {badgeContactShopifyFields,badgeContactNote} from '../badge-order-contact.mjs';
 import {fail} from '../photo-id-pilot/auth.mjs';
 export const SHOP='f375fe-2d.myshopify.com',PICKUP_ID='gid://shopify/Location/97024180520';
@@ -11,7 +12,17 @@ export const READ=`query PhotoPilotDraft($id:ID!){draftOrder(id:$id){id status i
 export const PICKUP_ADDRESS={firstName:'Recognition',lastName:'Direct',address1:'8680 Troy St.',city:'Spring Valley',provinceCode:'CA',countryCode:'US',zip:'91977'};
 export const moneyCents=value=>value?.shopMoney?.currencyCode==='USD'&&/^\d+(?:\.\d{1,2})?$/.test(value.shopMoney.amount)?Math.round(Number(value.shopMoney.amount)*100):null;
 export const reference='_rd_photo_id';
-export function lineFor(run){return {title:run.side==='front-only'?'Photo ID Badges — Front only':'Photo ID Badges — Front and back',quantity:run.quantity,requiresShipping:true,taxable:true,originalUnitPriceWithCurrency:{amount:(run.unitCents/100).toFixed(2),currencyCode:'USD'},customAttributes:[{key:reference,value:run.id}]};}
+function lineAttributes(run){
+ const attributes=[{key:reference,value:run.id}];
+ const design=typeof run.document==='string'?JSON.parse(run.document):run.document;
+ if(design?.studio && Object.hasOwn(attachments,design.attachment)){
+  attributes.push({key:'Attachment',value:attachments[design.attachment].name});
+  if(design.attachment==='lanyard')attributes.push({key:'Lanyard color',value:colorLabel(design.lanyardColor)});
+  if(design.punch==='punch')attributes.push({key:'Punched slot',value:'Included'});
+ }
+ return attributes;
+}
+export function lineFor(run){return {title:run.side==='front-only'?'Photo ID Badges — Front only':'Photo ID Badges — Front and back',quantity:run.quantity,requiresShipping:true,taxable:true,originalUnitPriceWithCurrency:{amount:(run.unitCents/100).toFixed(2),currencyCode:'USD'},customAttributes:lineAttributes(run)};}
 function sameLine(connection,run){const line=connection?.nodes?.[0],expected=lineFor(run);return connection?.pageInfo?.hasNextPage===false&&connection.nodes.length===1&&line.title===expected.title&&line.quantity===run.quantity&&line.requiresShipping===true&&line.taxable===true&&moneyCents(line.originalUnitPriceSet)===run.unitCents&&line.customAttributes?.some(a=>a.key===reference&&a.value===run.id);}
 export function expectedShipping(run,shippingPolicy){if(run.shippingEstimate){if(!shippingPolicy)fail(503,'SHIPPING_POLICY_REQUIRED');try{return shippingPolicy.forRun(run).cents;}catch(e){fail(e.status??409,e.code??'SHIPPING_INVALID');}}return run.delivery==='troy'?0:shippingCents(run.quantity);}
 const sameAddress=(actual,expected)=>{const norm=x=>String(x??'').toUpperCase().replace(/\bSTREET\b/g,'ST').replace(/\bROAD\b/g,'RD').replace(/\bAVENUE\b/g,'AVE').replace(/[.,]/g,'').replace(/\s+/g,' ').trim();return actual&&['address1','address2','city','provinceCode'].every(k=>norm(actual[k])===norm(expected[k]))&&actual.countryCodeV2===expected.countryCode&&actual.zip?.slice(0,5)===expected.zip.slice(0,5);};

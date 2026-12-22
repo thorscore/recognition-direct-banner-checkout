@@ -1,4 +1,5 @@
 import {limits,templates,paint,validStudio} from './layout.js';
+import {attachments,optionLabel,lanyardColors,colorLabel} from './attachments.js';
 import {checkoutClient,price} from './orders.js';
 const $=id=>document.getElementById(id), usd=cents=>'$'+(cents/100).toFixed(2);
 const by=(id,event,fn)=>$(id).addEventListener(event,fn);
@@ -44,7 +45,7 @@ function trouble(msg){
   $('error').textContent=msg;$('error').focus();$('error').scrollIntoView({block:'center'});
 }
 function draw(canvas,p){
-  return paint(canvas,s.style,p,s.logo?.img,p.photo?.img||portrait);
+  return paint(canvas,s.style,p,s.logo?.img,p.photo?.img||portrait,300,s.id&&attachments[s.fastener].slot);
 }
 // The compact preview never changes the size of the form or its scroll position.
 const dock=document.createElement('div'),mini=document.createElement('canvas'),indicator=document.createElement('span');
@@ -59,8 +60,22 @@ function follow(){
   const visible=!reviewing&&!$('app').hidden&&$('face').getBoundingClientRect().bottom<5;
   document.body.classList.toggle('editing',visible);
 }
+function updateMount(){
+  if(!s.id)return;
+  const isLanyard=s.fastener==='lanyard',option=attachments[s.fastener];
+  $('colorField').hidden=!isLanyard;
+  $('lanyardColor').disabled=!isLanyard;
+  $('attachmentHelp').hidden=false;
+  $('attachmentHelp').textContent=option.slot
+    ?'Each ID includes a free slot at the top. The dashed outline shows where it will be punched.'
+    :'This choice applies to every ID in your order. The cards will be unpunched.';
+  $('mountSummary').hidden=false;
+  $('mountSummary').textContent=option.name+(isLanyard?' in '+s.lanyardColor:'')+
+    (option.slot?' · Free punched slot':' · Unpunched')+' · '+usd(price(s).cents)+' per ID';
+}
 function render(){
   const p=current(),n=s.people.length,{qty,cents,total}=price(s);
+  updateMount();
   const plan=draw($('face'),p);
   $('face').setAttribute('aria-label',[s.id?'Photo ID':'Name badge',p.name,p.title].join(', '));
   $('who').textContent=p.name.trim()||'New team member';
@@ -127,6 +142,7 @@ function wire(){
     if(l==='band')s.style.sub='#ffffff';else if(s.style.layout==='band')s.style.sub='#142033';
     s.style.layout=l;invalidate();fill();
   });
+  by('lanyardColor','change',()=>{s.lanyardColor=$('lanyardColor').value;change();});
   by('fastener','change',()=>{s.fastener=$('fastener').value;change();});
   by('add','click',()=>{s.people.push(person('',current().title));selectPerson(s.people.length-1);$('person').focus();});
   by('remove','click',()=>{if(s.people.length>1&&(!current().name||confirm('Remove this person and their copies?'))){s.people.splice(active,1);selectPerson(Math.min(active,s.people.length-1));}});
@@ -178,14 +194,23 @@ async function start(){
     portrait=await image('./portrait.jpg');
     await Promise.all([document.fonts.load('700 18px Studio'),document.fonts.load('400 14px Studio')]);
   }
-  s={id,logo:original,people:[person(template.name,template.title)],style:{...template.style},fastener:id?'none':'magnetic'};
+  s={id,logo:original,people:[person(template.name,template.title)],style:{...template.style},fastener:id?'none':'magnetic',lanyardColor:'blue'};
   $('company').textContent=template.company;$('org').value=template.company;
   $('intro').textContent='We started with your logo. Edit the sample, add your team and review each badge before checkout.';
   $('type').textContent=id?'Team ordering · Photo IDs':'Team ordering · Name badges';
   $('headshot').hidden=!id;$('size').textContent=id?'3⅜ × 2⅛ in · Front only':'3 × 1½ in · Full color';
   $('copies').max=id?50:1499;
   for(const [k,v] of Object.entries(id?templates.id:templates.name))$('layout').add(new Option(v,k));
-  for(const [k,v] of Object.entries(id?{none:'No attachment',magnet:'Magnetic back (+$2.25)',pin:'Pin back'}:{magnetic:'Magnetic back',pin:'Pin back'}))$('fastener').add(new Option(v,k));
+  if(id){
+    $('fastenerLabel').textContent='Attachment';
+    for(const key of Object.keys(attachments))$('fastener').add(new Option(optionLabel(key),key));
+    for(const color of lanyardColors)$('lanyardColor').add(new Option(colorLabel(color),color));
+    $('lanyardColor').value=s.lanyardColor;
+  }else{
+    $('fastener').add(new Option('Magnetic back','magnetic'));
+    $('fastener').add(new Option('Pin back','pin'));
+  }
+  $('fastener').value=s.fastener;
   addTools();wire();fill();$('app').hidden=false;$('gate').hidden=true;
 }
 start().catch(()=>{$('loading').textContent=location.hash?'We couldn’t open this sample. Scan your letter again or email us for help.':'Scan the QR code on your letter or enter your design code below.';});

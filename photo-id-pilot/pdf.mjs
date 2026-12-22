@@ -37,7 +37,7 @@ export function drawCard(doc,document,person,assets,{side='front',x=0,y=0,scale=
  const mounting=mountingGeometry(document.attachment,document.punch,document);
  if(side==='front' && document.studio){
   const logo=assets.get(document.logo), portrait=assets.get(person.photo);
-  const plan=scene(document.studio,{name:person.firstLine,title:person.secondLine},logo,(v,size,b)=>{font(doc,b?'bold':'regular');return doc.fontSize(size).widthOfString(v);});
+  const plan=scene(document.studio,{name:person.firstLine,title:person.secondLine},logo,(v,size,b)=>{font(doc,b?'bold':'regular');return doc.fontSize(size).widthOfString(v);},Boolean(mounting.slot));
   if(plan.warnings.length)fail(422,'TEXT_DOES_NOT_FIT');
   doc.save().scale(4);
   for(const b of plan.blocks)doc.rect(b.x,b.y,b.w,b.h).fill(b.fill);

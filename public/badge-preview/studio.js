@@ -12,10 +12,13 @@ export function validStudio(s,id) {
     Object.entries(limits).every(([k,[a,b]])=>Number.isInteger(s[k])&&s[k]>=a&&s[k]<=b) &&
     Object.keys(s).length===colors.length+Object.keys(limits).length+1;
 }
-export function scene(s,person,logo,measure) {
+// Centered 9/16 by 1/8 inch slot with a 1/8 inch top margin on a landscape ID.
+export const studioSlot=Object.freeze({x:101.25,y:9,w:40.5,h:9});
+export function scene(s,person,logo,measure,punched=false) {
   const id=Object.hasOwn(templates.id,s.layout);
   if(!validStudio(s,id)) throw Error('Invalid badge settings');
   const width=id?243:216,height=id?153:108,blocks=[],lines=[],warnings=[];
+  const slot=id&&punched?studioSlot:null;
   const {layout:l,primary:p,accent:a,ink,sub}=s;
   let portrait=null,logoRect=null;
   const block=(x,y,w,h,fill)=>blocks.push({x,y,w,h,fill});
@@ -25,6 +28,12 @@ export function scene(s,person,logo,measure) {
     const lw=logo.width*scale,lh=logo.height*scale;
     logoRect={x:x+(w-lw)/2+s.logoX,y:y+(h-lh)/2+s.logoY,w:lw,h:lh};
     const r=logoRect;
+    if(slot && r.x<slot.x+slot.w+2 && r.x+r.w>slot.x-2 && r.y<slot.y+slot.h+2 && r.y+r.h>slot.y-2){
+      const top=slot.y+slot.h+2;
+      const ratio=Math.min(1,(y+h-top)/r.h);
+      r.x+=r.w*(1-ratio)/2;
+      r.w*=ratio;r.h*=ratio;r.y=top;
+    }
     if(r.x<0||r.x+r.w>width+.05||r.y<0||r.y+r.h>height+.05)warnings.push('Move the logo inside the badge or reduce its size.');
   };
   const line=(key,value,x,y,max,size,fill,bold,align=id?'left':'center')=>{
@@ -64,12 +73,12 @@ export function scene(s,person,logo,measure) {
   } else {
     box(53,4,110,48);name(108,75,200,21.5);title(108,93,200,12.5);block(0,103,216,5,a);
   }
-  return {width,height,portrait,logoRect,blocks,lines,warnings};
+  return {width,height,portrait,logoRect,blocks,lines,warnings,slot};
 }
-export function paint(canvas,style,person,logo,portrait,ppi=300){
+export function paint(canvas,style,person,logo,portrait,ppi=300,punched=false){
   const ctx=canvas.getContext('2d');
   const font=(size,bold)=>(bold?'700 ':'400 ')+size+(Object.hasOwn(templates.id,style.layout)?'px Studio, Arial, sans-serif':'px Arial, sans-serif');
-  const plan=scene(style,person,logo,(v,size,bold)=>{ctx.font=font(size,bold);return ctx.measureText(v).width;});
+  const plan=scene(style,person,logo,(v,size,bold)=>{ctx.font=font(size,bold);return ctx.measureText(v).width;},punched);
   const k=ppi/72;
   canvas.width=Math.round(plan.width*k);canvas.height=Math.round(plan.height*k);
   ctx.scale(k,k);ctx.beginPath();ctx.roundRect(0,0,plan.width,plan.height,9);ctx.clip();
@@ -92,5 +101,11 @@ export function paint(canvas,style,person,logo,portrait,ppi=300){
   }
   if(logo){const b=plan.logoRect;ctx.drawImage(logo,b.x,b.y,b.w,b.h);}
   for(const r of plan.lines){ctx.fillStyle=r.fill;ctx.font=font(r.size,r.bold);ctx.textAlign=r.align;ctx.fillText(r.value,r.x,r.y);}
+  if(plan.slot){
+    const b=plan.slot;
+    ctx.save();ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,b.h/2);
+    ctx.fillStyle='#f5f8fc';ctx.fill();ctx.lineWidth=.6;ctx.setLineDash([2,1]);
+    ctx.strokeStyle='#515e70';ctx.stroke();ctx.restore();
+  }
   return plan;
 }

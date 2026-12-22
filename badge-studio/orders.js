@@ -1,8 +1,9 @@
+import {attachments,mountingFields} from './attachments.js';
 import {CATALOG_VERSION,TIERS} from '/badge-preview/catalog.js';
 export function price(state){
   const qty=state.people.reduce((sum,p)=>sum+p.copies,0);
   const tier=TIERS.findLast(t=>qty>=t.min);
-  const cents=state.id?1250+({none:0,pin:0,magnet:225}[state.fastener]):(tier?tier.unframed+(state.fastener==='magnetic'?tier.magnet:0):0);
+  const cents=state.id?1250+attachments[state.fastener].cents:(tier?tier.unframed+(state.fastener==='magnetic'?tier.magnet:0):0);
   return {qty,cents,total:qty*cents};
 }
 const messages={
@@ -57,7 +58,7 @@ export function checkoutClient(){
       const logo=await upload(s.logo?.file,'logo'),people=[];
       for(const p of s.people)people.push({id:p.id,firstLine:p.name.trim(),secondLine:p.title.trim(),copies:p.copies,photo:await upload(p.photo.file,'portrait'),organization:'',crop:p.crop});
       const document={...job.document,layout:'clean-header.v1',orientation:'landscape',studio:s.style,organization:contact.company,logo,logoScale:s.style.logoSize,
-        logoNotes:notes,color:s.style.primary,secondaryColor:s.style.accent,people,attachment:s.fastener,delivery,printSides:'front-only'};
+        logoNotes:notes,color:s.style.primary,secondaryColor:s.style.accent,people,...mountingFields(s),delivery,printSides:'front-only'};
       const path=photo+'/jobs/'+job.id;
       job=await request(path,{document,expectedRevision:job.revision},session);
       if(job.price.subtotalCents!==total)throw Error('The photo ID price changed. Please reload to review it.');

@@ -3,6 +3,7 @@ const pages = new Map([
   ['',['index.html','text/html; charset=utf-8']],
   ['studio.css',['studio.css','text/css; charset=utf-8']],
   ['editor.js',['editor.js','text/javascript; charset=utf-8']],
+  ['attachments.js',['attachments.js','text/javascript; charset=utf-8']],
   ['orders.js',['orders.js','text/javascript; charset=utf-8']],
   ['layout.js',['../public/badge-preview/studio.js','text/javascript; charset=utf-8']],
   ['brand.png',['brand.txt','image/png']],
