@@ -35,7 +35,7 @@ async function request(path,data,session,role){
   } else if(data)headers['Content-Type']='application/json';
   const res=await fetch(path,{method:data?'POST':'GET',headers,body:role?data:JSON.stringify(data),cache:'no-store',credentials:'same-origin'});
   const result=await res.json();
-  if(!res.ok)throw Error(messages[result.error]||'We couldn’t confirm these details. Check your address and badge files, or email info@recognition-direct.com for help.');
+  if(!res.ok)throw Error(messages[result.error]||'We couldn’t confirm these details. Check your address and badge files, or email roth@recognition-direct.com for help.');
   return result;
 }
 export function checkoutClient(){
