@@ -20,6 +20,7 @@ import { expressOneOrderSplit } from "./express-one-order-split.mjs";
 import { assertCartDelivery, SPRING_VALLEY_PICKUP_LABEL, validateDeliveryMethod } from "./delivery-policy.mjs";
 import { createCatalogQuoteHandler } from "./catalog-quotes.mjs";
 import { dryEraseDimensions, dryEraseCorner, DRY_ERASE_CORNER_OPTIONS } from "./catalog-size-validation.mjs";
+import { aluminumOptions } from "./aluminum-options.mjs";
 import { awardShoppingPageHtml } from "./award-shopping.mjs";
 import { serveAwardSitemap } from "./award-sitemap.mjs";
 import { serveBadgeProductionAsset } from "./badge-production-assets.mjs";
@@ -1352,6 +1353,10 @@ async function catalogUnitPrice(product, quantity, input) {
 }
 
 function buildCatalogQuoteInput(product, quantity, rawValues, formData) {
+  const handle = productHandle(product.url);
+  const panelOptions = (values, width, height) =>
+    /^(?:(?:reflective-)?aluminum-sign|(?:reflective-|dry-erase-)?aluminum-sandwich-board)$/.test(handle)
+      ? aluminumOptions(handle, values, rawValues, width, height, field(formData, "units") || "feet") : {};
   const verifiedStand = verifiedRetractableOptions(product, field(formData, "rd_stand_options"));
   const normalize = (values) => normalizeCatalogValues(product, values, verifiedStand);
   const corner = productHandle(product.url) === "dry-erase-magnet" ? dryEraseCorner(rawValues.cornerstyle) : null;
@@ -1374,9 +1379,10 @@ function buildCatalogQuoteInput(product, quantity, rawValues, formData) {
     }
     values._size = `${inchesWide}x${inchesHigh}`;
     values = normalize(applyCatalogActions(product, values));
-    return { values, width, height, units, squareFeetEach: (inchesWide * inchesHigh) / 144, ...(corner ? { corner } : {}) };
+    return { values, width, height, units, squareFeetEach: (inchesWide * inchesHigh) / 144, ...(corner ? { corner } : {}), ...panelOptions(values, width, height) };
   }
-  return { values: normalize(applyCatalogActions(product, values)), width: 0, height: 0, units: "feet", squareFeetEach: 0 };
+  values = normalize(applyCatalogActions(product, values));
+  return { values, width: 0, height: 0, units: "feet", squareFeetEach: 0, ...panelOptions(values) };
 }
 
 async function handleCatalogProduct(req, res, url) {
@@ -2750,7 +2756,8 @@ async function handleCatalogCheckout(req, res) {
     attribute("Original Catalog URL", `https://recognition-direct.bs.run${product.url}`),
     attribute("Product Size", squareFeetEach > 0 ? `${width} ${unitLabel} x ${height} ${unitLabel}` : ""),
     attribute("Square Footage Each", squareFeetEach > 0 ? `${squareFeetEach.toFixed(2)} sq ft` : ""),
-    ...selectedCatalogAttributes(product, values).filter(item => !input.corner || item.key !== "Corner Style"),
+    ...selectedCatalogAttributes(product, values).filter(item => (!input.corner || item.key !== "Corner Style") && (!input.mounting || item.key !== "Holes Punch")),
+    ...(input.mounting ? [attribute("Holes Punch", input.mounting.label)] : []),
     ...(input.corner ? [attribute("Corner Style", input.corner.style), attribute("Corner Radius", input.corner.exactRadius)] : []),
     attribute("Delivery Method", deliveryMethod),
     attribute("Need-by Date", field(formData, "need_by")),
@@ -2778,6 +2785,7 @@ async function handleCatalogCheckout(req, res) {
     bannerArtworkUrls,
     aiDesignPrompt,
     ...(input.corner ? { dryEraseMagnet: { cornerStyle: input.corner.style, cornerRadiusInches: input.corner.radiusInches, cornerRadius: input.corner.exactRadius, width, height, units } } : {}),
+    ...(input.mounting ? { aluminumMounting: input.mounting } : {}),
     ...(orderSource ? { orderSource: orderSource.tag } : {}),
   };
   await writeFile(join(ORDER_DIR, `${orderRecord.id}.json`), JSON.stringify(orderRecord, null, 2));
