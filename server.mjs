@@ -21,6 +21,7 @@ import { assertCartDelivery, SPRING_VALLEY_PICKUP_LABEL, validateDeliveryMethod 
 import { createCatalogQuoteHandler } from "./catalog-quotes.mjs";
 import { dryEraseDimensions, dryEraseCorner, DRY_ERASE_CORNER_OPTIONS } from "./catalog-size-validation.mjs";
 import { aluminumOptions } from "./aluminum-options.mjs";
+import { boardMagnetOptions } from "./board-magnet-options.mjs";
 import { awardShoppingPageHtml } from "./award-shopping.mjs";
 import { serveAwardSitemap } from "./award-sitemap.mjs";
 import { serveBadgeProductionAsset } from "./badge-production-assets.mjs";
@@ -1100,6 +1101,7 @@ function verifiedRetractableOptions(product, version) {
 
 function catalogOptionIsHidden(product, attr, option, verifiedStand = false) {
   const handle = productHandle(product.url);
+  if (handle === "pvc-board" && attr.key === "grommet" && option.key === "custom_hole_punch") return true;
   if (!verifiedStand && ["standard-retractable", "deluxe-retractable", "sd-retractable"].includes(handle) && attr.key === "led" && String(option.key) === "2") return true;
   if (handle === "step-repeat-backdrop" && attr.key === "size" && String(option.key) === "custom") return true;
   return false;
@@ -1354,9 +1356,13 @@ async function catalogUnitPrice(product, quantity, input) {
 
 function buildCatalogQuoteInput(product, quantity, rawValues, formData) {
   const handle = productHandle(product.url);
-  const panelOptions = (values, width, height) =>
-    /^(?:(?:reflective-)?aluminum-sign|(?:reflective-|dry-erase-)?aluminum-sandwich-board)$/.test(handle)
+  const panelOptions = (values, width, height) => {
+    if (["foamcore", "pvc-board", "magnets"].includes(handle)) {
+      return boardMagnetOptions(handle, values, width, height, field(formData, "units") || "feet");
+    }
+    return /^(?:(?:reflective-)?aluminum-sign|(?:reflective-|dry-erase-)?aluminum-sandwich-board)$/.test(handle)
       ? aluminumOptions(handle, values, rawValues, width, height, field(formData, "units") || "feet") : {};
+  };
   const verifiedStand = verifiedRetractableOptions(product, field(formData, "rd_stand_options"));
   const normalize = (values) => normalizeCatalogValues(product, values, verifiedStand);
   const corner = productHandle(product.url) === "dry-erase-magnet" ? dryEraseCorner(rawValues.cornerstyle) : null;
@@ -2756,7 +2762,8 @@ async function handleCatalogCheckout(req, res) {
     attribute("Original Catalog URL", `https://recognition-direct.bs.run${product.url}`),
     attribute("Product Size", squareFeetEach > 0 ? `${width} ${unitLabel} x ${height} ${unitLabel}` : ""),
     attribute("Square Footage Each", squareFeetEach > 0 ? `${squareFeetEach.toFixed(2)} sq ft` : ""),
-    ...selectedCatalogAttributes(product, values).filter(item => (!input.corner || item.key !== "Corner Style") && (!input.mounting || item.key !== "Holes Punch")),
+    ...selectedCatalogAttributes(product, values).filter(item => (!input.corner || item.key !== "Corner Style") && (!input.mounting || item.key !== "Holes Punch") && (!input.pvcMounting || item.key !== "Grommets")),
+    ...(input.pvcMounting ? [attribute("Grommets", input.pvcMounting.label)] : []),
     ...(input.mounting ? [attribute("Holes Punch", input.mounting.label)] : []),
     ...(input.corner ? [attribute("Corner Style", input.corner.style), attribute("Corner Radius", input.corner.exactRadius)] : []),
     attribute("Delivery Method", deliveryMethod),
@@ -2786,6 +2793,7 @@ async function handleCatalogCheckout(req, res) {
     aiDesignPrompt,
     ...(input.corner ? { dryEraseMagnet: { cornerStyle: input.corner.style, cornerRadiusInches: input.corner.radiusInches, cornerRadius: input.corner.exactRadius, width, height, units } } : {}),
     ...(input.mounting ? { aluminumMounting: input.mounting } : {}),
+    ...(input.pvcMounting ? { pvcMounting: input.pvcMounting } : {}),
     ...(orderSource ? { orderSource: orderSource.tag } : {}),
   };
   await writeFile(join(ORDER_DIR, `${orderRecord.id}.json`), JSON.stringify(orderRecord, null, 2));

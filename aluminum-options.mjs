@@ -30,6 +30,10 @@ export function parseMount(handle, choice, code, width) {
     }
     return null;
   }
+  return parseMountPattern(kind, choice, code, width);
+}
+
+export function parseMountPattern(kind, choice, code, width) {
   // TM/BM = distance from both side edges. S mirrors the pair inset only. TC/BC are independent.
   const match = typeof code === "string" && code.match(/^TM(0|[1-9]\d?(?:\.(?:25|5|75))?)(,TC)?,BM(0|S|[1-9]\d?(?:\.(?:25|5|75))?)(,BC)?,([PG])$/);
   if (!match || match[5] !== kind || !Number.isFinite(width) || width < 6) {

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {aluminumOptions, isAluminum} from '../aluminum-options.mjs';
+import {boardMagnetOptions,supported} from '../board-magnet-options.mjs';
 import {assertCartDelivery,validateDeliveryMethod,SPRING_VALLEY_PICKUP_LABEL} from '../delivery-policy.mjs';
 import {customCartReviewLines} from '../custom-cart-review.mjs';
 import {normalizeStandardOrderCart,standardOrderResult} from '../shipping/standard-order-recovery.mjs';
@@ -11,7 +12,7 @@ import {bannerOrderSource} from '../banner-order-source.mjs';
 
 const text=fs.readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const catalog=JSON.parse(fs.readFileSync(new URL('../catalog/catalog-inventory.json',import.meta.url),'utf8').replace(/^\uFEFF/,''));
-const panelProducts=new Map(catalog.products.filter(p=>isAluminum(p.url.slice(1))).map(p=>[p.url.slice(1),p]));
+const panelProducts=new Map(catalog.products.filter(p=>isAluminum(p.url.slice(1))||supported(p.url.slice(1))).map(p=>[p.url.slice(1),p]));
 const extract=(start,end)=>{
  const a=text.indexOf(start),b=text.indexOf(end,a+1);
  assert(a>=0&&b>a,start);
@@ -28,7 +29,7 @@ const handlers=new vm.Script(
 export function sandbox(form,each=16){
  const sink={quotes:0,uploads:0,writes:0,cartCalls:0};
  const c=vm.createContext({
-   aluminumOptions,assertCartDelivery,validateDeliveryMethod,SPRING_VALLEY_PICKUP_LABEL,bannerOrderSource,
+   aluminumOptions,boardMagnetOptions,assertCartDelivery,validateDeliveryMethod,SPRING_VALLEY_PICKUP_LABEL,bannerOrderSource,
    requestFormData:async()=>form,catalogByHandle:panelProducts,ALLOWED_ORIGINS:new Set(),corsHeaders:()=>({}),
    json:(_r,status,body)=>({status,body}),
    saveUpload:async file=>{if(!file?.size)return '';sink.uploads++;return 'private-preview/'+file.name},
