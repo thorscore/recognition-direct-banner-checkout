@@ -91,7 +91,7 @@ const PICKUP_TAX_ADDRESS = {
 };
 const CATALOG_PRICE_OVERRIDES = new Map([
   ["13oz-vinyl-banner", { squareFootRate: 2.5 }],
-  ["fabric-block-out", { squareFootRate: 3.98 }],
+  ["fabric-block-out", { squareFootRate: 10 }],
 ]);
 const YARD_SIGN_H_STAKE_HANDLE = "yard-sign-and-h-stake";
 const YARD_SIGN_H_STAKE_SIZES = [
@@ -1105,6 +1105,7 @@ function verifiedRetractableOptions(product, version) {
 
 function catalogOptionIsHidden(product, attr, option, verifiedStand = false) {
   const handle = productHandle(product.url);
+  if (handle === "13oz-vinyl-banner" && attr.key === "sides" && String(option.key) !== "1") return true;
   if (handle === "pvc-board" && attr.key === "grommet" && option.key === "custom_hole_punch") return true;
   if (!verifiedStand && ["standard-retractable", "deluxe-retractable", "sd-retractable"].includes(handle) && attr.key === "led" && String(option.key) === "2") return true;
   if (handle === "step-repeat-backdrop" && attr.key === "size" && String(option.key) === "custom") return true;
@@ -1360,6 +1361,12 @@ async function catalogUnitPrice(product, quantity, input) {
 
 function buildCatalogQuoteInput(product, quantity, rawValues, formData) {
   const handle = productHandle(product.url);
+  if (handle === "13oz-vinyl-banner") {
+    const requestedSides = [rawValues?.sides, ...formData.getAll("option_sides")];
+    if (requestedSides.some((value) => value !== undefined && value !== 1 && value !== "1")) {
+      throw new Error("13 oz vinyl prints on one side. Choose 18 oz blockout vinyl for two-sided printing.");
+    }
+  }
   const panelOptions = (values, width, height) => {
     if (["foamcore", "pvc-board", "magnets"].includes(handle)) {
       return boardMagnetOptions(handle, values, width, height, field(formData, "units") || "feet");
