@@ -16,11 +16,16 @@
     "@napi-rs/canvas": "1.1.0",
     "@wasm-zoo/ghostscript": "0.7.3",
     "csv-parse": "7.0.3",
+    "fflate": "0.8.3",
+    "fontkit": "2.0.4",
+    "jsdom": "27.4.0",
     "nodemailer": "10.2.1",
     "openid-client": "6.8.8",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "pdfkit": "0.20.2",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "svg-to-pdfkit": "0.1.8"
   },
   "devDependencies": {
     "jose": "6.2.13"

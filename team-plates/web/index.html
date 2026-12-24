@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Acrylic team nameplates | Recognition Direct</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-mode="team">
+<main id="main">
+<p id="loading" role="status">Opening the team designer…</p>
+<div id="workspace" hidden>
+<div class="topline">
+ <div><h1>Design your team’s nameplates</h1><p>10″ × 2″ clear acrylic · Full-color reverse print</p></div>
+ <button type="button" class="outline" id="reopen">Saved layouts &amp; proofs</button>
+</div>
+<div id="top-msg" role="status" hidden></div>
+<section id="builder"><div id="context" role="status" hidden></div>
+<div class="layout">
+  <section id="preview" aria-labelledby="view-title">
+    <div class="viewhead"><h2 id="view-title">Your nameplate</h2><span id="seq" class="count">Front view</span></div>
+    <div class="plate-stage">
+      <div class="physical desk" id="physical">
+        <div class="acrylic"><div class="cap left"></div><div class="cap right"></div>
+        <img id="view" alt="Nameplate preview" hidden>
+        <div id="safe" hidden></div></div>
+      </div>
+      <p id="preview-error" role="status" hidden></p>
+    </div>
+    <div class="viewfoot">
+      <button type="button" id="prev" title="Previous name" aria-label="Previous name">‹</button>
+      <span id="view-label">Your name</span>
+      <button type="button" id="next" title="Next name" aria-label="Next name">›</button>
+      <label for="guide"><input type="checkbox" id="guide">Print area</label>
+    </div>
+    <div id="view-info" class="muted" role="status"></div>
+    <div class="gallery">
+      <div class="photo"><img id="mount-photo" alt="Example of the desk nameplate on a bent acrylic holder" src="https://cdn.shopify.com/s/files/1/0865/5762/2568/files/rd-acrylic-desk-blue.webp?v=1798050764&amp;width=760"></div>
+      <div class="mount-copy"><b id="mount-head">Desk with holder</b><div id="mount-desc">Two polished chrome standoffs and a clear bent acrylic holder with a rear foot.</div><button class="link" id="more-photo" type="button">Next desk example →</button></div>
+    </div>
+    <details class="specs"><summary>Materials and print details</summary><p>Both indoor mounts include two polished chrome standoffs. The desk holder is a single 10½″ × 2½″ bent acrylic piece. The wall version has no holder. Use anchors suitable for your wall.</p><p>Keep the logo and wording in the 8.24″ × 1.75″ area between the standoffs. We print the back in reverse with white ink only behind the artwork. Clear areas stay transparent. The hardware and guides won’t print.</p></details>
+  </section>
+  <section class="steps">
+    <section class="step">
+      <h2><span class="index">1</span> Choose a mount</h2>
+      <div id="mounts" role="radiogroup" aria-label="Mounting style">
+      <label><input type="radio" name="mount" value="desk"><strong>Desk</strong><span class="rate" id="desk-rate"></span><small>Holder + 2 standoffs</small></label>
+      <label><input type="radio" name="mount" value="wall"><strong>Wall</strong><span class="rate" id="wall-rate"></span><small>2 standoffs, no holder</small></label>
+      </div>
+    </section>
+    <section class="step">
+      <h2><span class="index">2</span> Design once for everyone</h2>
+      <div class="file-row"><button type="button" id="choose-logo" class="outline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Add logo</button>
+      <input type="file" id="logo" hidden accept=".svg,.png,.jpg,.jpeg,.pdf,.eps">
+      <span id="logo-desc" class="muted">Optional · PDF, EPS, SVG, PNG or JPEG · Up to 5 MB</span>
+      <button id="clear-logo" type="button" class="link" hidden>Remove</button></div>
+      <p class="muted" id="art-note" role="status" hidden></p>
+      <div class="settings" id="core">
+       <label>Font<select data-opt="font"><option>Lato</option><option>Carlito</option><option>Liberation Sans</option></select></label>
+       <label>Name<input type="color" data-opt="nameColor" aria-label="Name color"></label>
+       <label>Title<input type="color" data-opt="titleColor" aria-label="Title color"></label>
+      </div>
+      <details id="advanced"><summary>Layout, sizes &amp; spacing</summary>
+      <div class="tune">
+        <label>Text alignment<select data-opt="align"><option value="center">Centered</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label>Logo position<select data-opt="logoSide"><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label>Logo width <output></output><input type="range" min=".6" max="3.4" step=".05" data-opt="logoWidth"></label>
+        <label>Letter spacing <output></output><input type="range" min="0" max="3" step=".25" data-opt="tracking"></label>
+        <label>Name height <output></output><input type="range" min=".24" max=".95" step=".01" data-opt="nameHeight"></label>
+        <label>Title height <output></output><input type="range" min=".14" max=".44" step=".005" data-opt="titleHeight"></label>
+        <label>Line spacing <output></output><input type="range" min=".03" max=".32" step=".01" data-opt="gap"></label>
+      </div><p class="muted">These are maximums. Long names fit automatically. Check the size on each proof.</p>
+      </details>
+    </section>
+    <section class="step names">
+      <div class="name-head"><h2><span class="index">3</span> Add names</h2></div>
+      <p class="muted">Select a row to preview it. Leave the title blank for a single centered line.</p>
+      <div id="rows"></div>
+      <div class="extra"><button type="button" id="add" class="outline">＋ Add another name</button><button type="button" id="paste" class="link">Paste a list</button></div>
+      <div id="paste-box" hidden><label>One person per line<textarea rows="5" id="pasted" placeholder="Jordan Sample&#9;Designer&#9;2"></textarea></label>
+      <p class="muted">Copy columns from your spreadsheet in this order — name, optional title, copies. Keep an empty title column when needed. Default is one copy.</p>
+      <button type="button" class="outline" id="import-names">Add these rows</button><button type="button" class="link" id="cancel-paste">Cancel</button></div>
+    </section>
+    <section class="step totals">
+      <div class="price-line"><div><b id="count"></b><small id="multiply"></small></div><strong id="sum" aria-live="polite">$0.00</strong></div>
+      <div class="warning" id="issue" hidden role="alert"></div>
+      <button class="primary full" id="to-cart" type="button">Add team to cart</button>
+      <button type="button" id="save" class="link full">Save this layout for future hires</button>
+      <p class="muted">Guests are welcome. Enter your email at checkout for proof approval. If signed in, use the same email.</p>
+      <p class="muted">Standard shipping is $19.95 once per eligible order in the contiguous U.S. and DC. Free pickup in Spring Valley.</p>
+    </section>
+  </section>
+</div>
+</section>
+<section id="proof" class="sheet" hidden></section>
+<dialog id="library">
+  <div class="heading"><h2>Saved layouts</h2><button type="button" class="close" id="close" aria-label="Close saved layouts">×</button></div>
+  <p>Reuse your mount, logo, font, colors and spacing with a fresh list of names. Employee details stay out of the saved layout.</p>
+  <div id="auth">
+   <label>Email address<input id="email" type="email" autocomplete="email" maxlength="254" required></label>
+   <p class="muted">Use your checkout email to view a proof or repeat an approved team. You can place a new order without signing in.</p>
+   <p class="muted">Codes work once for 10 minutes. If you lose one, request another after 60 seconds. Only the latest code will work.</p><button type="button" class="primary" id="code">Email sign-in code</button>
+   <div id="verify" hidden><p id="code-help"></p><label>Eight-digit code<input type="text" maxlength="8" id="pass" inputmode="numeric" autocomplete="one-time-code"></label>
+   <button type="button" class="primary" id="signin">Sign in</button></div>
+  </div>
+  <div id="saved" hidden><label>Layout name<input id="layout-name" placeholder="For example, Front office" maxlength="60"></label>
+  <button type="button" class="primary" id="store">Save current layout</button>
+  <h3>Start a new list</h3><div id="library-list"></div><h3>Previous teams and proofs</h3><p class="muted">View a proof or review a previous list before ordering it again.</p><div id="history"></div>
+  <p class="muted">On a shared device, sign out when you finish.</p><button type="button" class="link" id="signout">Sign out &amp; clear this workspace</button></div>
+  <div id="library-msg" role="status" aria-live="polite"></div>
+</dialog>
+<dialog id="roster-review" aria-labelledby="old-title"></dialog>
+<dialog id="ask"><h2 id="ask-title">Replace this draft?</h2><p id="detail"></p><form method="dialog"><button class="outline" value="cancel">Cancel</button><button class="primary" value="yes" id="accept">Continue</button></form></dialog>
+<template id="row"><fieldset class="person">
+ <legend class="sr"></legend>
+ <div class="row-head"><button type="button" class="link show" data-action="select"></button><button type="button" data-action="duplicate" class="link">Duplicate</button><button type="button" data-action="remove" class="link">Remove</button></div>
+ <div class="fields">
+ <label>Full name<input type="text" data-key="name" placeholder="Full name" autocomplete="off" maxlength="180" required></label>
+ <label>Title <span>(optional)</span><input type="text" data-key="title" placeholder="Job title" maxlength="180" autocomplete="off"></label>
+ <label>Copies<input type="number" min="1" max="9999" step="1" data-key="copies" inputmode="numeric" required></label>
+ </div></fieldset></template>
+
+
+</div>
+</main>
+<script type="module" src="./client.js"></script>
+</body></html>
