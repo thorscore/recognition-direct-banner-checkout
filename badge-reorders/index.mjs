@@ -29,13 +29,13 @@ async function jsonBody(req){
  const b=await bytes(req,65536);
  try{return JSON.parse(b.toString('utf8'))}catch{throw problem('Please try again.',400)}
 }
-function mailer(){
+export function mailer(shopPath){
  const settings=alertConfig({...process.env,EXPRESS_ONE_EMAIL_ENABLED:'true'},false);
  if(!settings.enabled)throw Error('Sign-in unavailable');
  const smtp=createTransport(settings.smtp);
  return {
   verify:()=>smtp.verify(),
-  sendProof:proofSender(smtp,settings.from,address(PILOT_OWNER),production),
+  sendProof:proofSender(smtp,settings.from,address(PILOT_OWNER),production,shopPath),
   sendCode:async(to,code,role)=>{
    const result=await smtp.sendMail({to,from:{name:'Recognition Direct',address:settings.from},envelope:{from:settings.from,to:[to]},
     subject:role==='operator'?'Recognition Direct | Shop badge files sign-in':role==='preview'?'Recognition Direct | Badge owner preview sign-in':'Recognition Direct | Badge reorder sign-in',

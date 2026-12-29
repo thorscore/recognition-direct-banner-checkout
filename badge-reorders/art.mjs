@@ -57,24 +57,6 @@ export function createArtwork({files,art,layout:layoutId}){
   const shapes=placed.map(({g,x,y,scale})=>'<path fill="#ffffff" transform="translate('+x.toFixed(5)+' '+y.toFixed(5)+') scale('+scale.toFixed(8)+' -'+scale.toFixed(8)+')" d="'+g.path.toSVG()+'"/>').join('');
   return base.replace('<!--personalization-->',shapes);
  }
- const fmt=v=>Number(v.toFixed(7)).toString();
- function pathOps({g,x,y,scale},margin,height){
-  const out=['q',[scale,0,0,scale,margin+x,height-margin-y].map(fmt).join(' ')+' cm'];
-  let px=0,py=0;
-  for(const c of g.path.commands){
-   const a=c.args;
-   if(c.command==='closePath'){out.push('h');continue}
-   if(c.command==='moveTo')out.push(a.join(' ')+' m');
-   else if(c.command==='lineTo')out.push(a.join(' ')+' l');
-   else if(c.command==='quadraticCurveTo'){
-    const [cx,cy,ex,ey]=a;
-    out.push([(px+2*cx)/3,(py+2*cy)/3,(ex+2*cx)/3,(ey+2*cy)/3,ex,ey].map(fmt).join(' ')+' c');
-   }else if(c.command==='bezierCurveTo')out.push(a.join(' ')+' c');
-   else throw Error('Unsupported glyph operation.');
-   px=a.at(-2);py=a.at(-1);
-  }
-  out.push('f','Q');return out.join('\n');
- }
  async function pdfArt(rows,format='trim'){
   if(!['trim','bleed'].includes(format)||!rows.length||rows.length>100)throw Error('Check sample pages.');
   const source=await PDFDocument.load(masters[format],{updateMetadata:false});
@@ -96,3 +78,22 @@ export function createArtwork({files,art,layout:layoutId}){
  }
  return {DESIGN,clean,plan,svgArt,pdfArt};
 }
+
+const fmt=v=>Number(v.toFixed(7)).toString();
+export function pathOps({g,x,y,scale},margin,height){
+  const out=['q',[scale,0,0,scale,margin+x,height-margin-y].map(fmt).join(' ')+' cm'];
+  let px=0,py=0;
+  for(const c of g.path.commands){
+   const a=c.args;
+   if(c.command==='closePath'){out.push('h');continue}
+   if(c.command==='moveTo')out.push(a.join(' ')+' m');
+   else if(c.command==='lineTo')out.push(a.join(' ')+' l');
+   else if(c.command==='quadraticCurveTo'){
+    const [cx,cy,ex,ey]=a;
+    out.push([(px+2*cx)/3,(py+2*cy)/3,(ex+2*cx)/3,(ey+2*cy)/3,ex,ey].map(fmt).join(' ')+' c');
+   }else if(c.command==='bezierCurveTo')out.push(a.join(' ')+' c');
+   else throw Error('Unsupported glyph operation.');
+   px=a.at(-2);py=a.at(-1);
+  }
+  out.push('f','Q');return out.join('\n');
+ }

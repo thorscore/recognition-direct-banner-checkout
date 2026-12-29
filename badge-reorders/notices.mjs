@@ -2,10 +2,11 @@ const minute=60000;
 
 // An order reference can select a signed-in shop page, never a download.
 // No artwork data, customer addresses or production URLs go into the body.
-export function proofSender(transport,from,operator,base){
+export function proofSender(transport,from,operator,base,shopPath='/badge-reorders/shop'){
+ if(!/^\/(?:badge-reorders|team-badges\/[a-z0-9-]{8,40})\/shop$/.test(shopPath))throw Error('Invalid staff path');
  return async(job,token,proof)=>{
   const {name,reference,quantity,pdf}=proof;
-  const url=new URL('/badge-reorders/shop#'+job,base);
+  const url=new URL(shopPath+'#'+job,base);
   if(!/^[a-f0-9-]{36}$/.test(job)||!/^[0-9a-f]{64}$/.test(token)||
      !/^[a-zA-Z0-9._-]{1,48}$/.test(name)||!/^[0-9A-F]{10}$/.test(reference)||
      !Number.isSafeInteger(quantity)||quantity<1||!Buffer.isBuffer(pdf)||pdf.toString('ascii',0,5)!=='%PDF-')

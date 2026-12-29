@@ -196,6 +196,14 @@ const tumblerPrivate = process.env.TUMBLER_PRIVATE_PREVIEW_ENABLED === 'true' &&
   ? await import('./tumbler-private/index.mjs').then(({configureTumblerPrivate})=>configureTumblerPrivate({dataDir:DATA_DIR,base:APP_BASE_URL,graphql:shopifyGraphql,webhookSecret:SHOPIFY_CLIENT_SECRET,onNameplateEvent:teamPlates?.receive})).catch(()=>{console.error('Private tumbler preview is unavailable. Check its existing storage, email and store connection.');return null;})
   : null;
 if(tumblerPrivate)teamPlates?.connected();
+// Independently installed link-based badge programs. Existing badge accounts
+// and regular shipping are never resolved through these routes.
+const teamBadges = !SHIPPING_INTEGRATION_PREVIEW && !MOCK_SHOPIFY &&
+  SHOPIFY_SHOP==='f375fe-2d' && APP_BASE_URL==='https://checkout.recognition-direct.com'
+  ? await import('./company-badges/registry.mjs').then(({configuredPrograms})=>configuredPrograms({
+      base:APP_BASE_URL,dataDir:DATA_DIR,graphql:shopifyGraphql,enabled:process.env.TEAM_BADGE_PROGRAMS
+    })).catch(()=>{console.error('Team badge configuration unavailable.');return null;})
+  : null;
 // Keep the invitation-only badge portal isolated from regular checkout.
 const lockedBadges = !SHIPPING_INTEGRATION_PREVIEW && !MOCK_SHOPIFY && SHOPIFY_SHOP === 'f375fe-2d' &&
   APP_BASE_URL === 'https://checkout.recognition-direct.com' && process.env.BADGE_REORDERS_DISABLED !== 'true'
@@ -6232,6 +6240,10 @@ const server = createServer(async (req, res) => {
       if(url.pathname==='/health'){return json(res,200,{ok:true,integrationPreview:true,ordersEnabled:false,paymentsEnabled:false});}
       res.setHeader('X-Robots-Tag','noindex, nofollow');
       if(req.method==='POST'&&!['/api/custom-order-cart/shipping-estimate','/api/custom-order-cart/checkout','/api/custom-order-cart/remove'].includes(url.pathname))return json(res,403,{error:'ORDER_PLACEMENT_DISABLED'});
+    }
+    if(url.pathname.startsWith('/team-badges/')){
+      if(teamBadges)return await teamBadges.handle(req,res,url);
+      return json(res,404,{error:'Not available.'});
     }
     if(url.pathname==='/badge-reorders'||url.pathname.startsWith('/badge-reorders/')){
       if(lockedBadges)return await lockedBadges.handle(req,res,url);

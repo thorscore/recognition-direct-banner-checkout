@@ -1,0 +1,73 @@
+.team{background:#f4f7fb}
+.team .teamGrid{display:grid;align-items:start;gap:18px 22px;grid-template-columns:minmax(0,1.46fr) minmax(348px,1fr);grid-template-rows:auto}
+.team .entry{min-width:0}
+.team .roster .addbar{margin-top:16px}
+.team .badgeInfo{align-items:flex-start;display:grid;grid-template-columns:minmax(0,1fr) auto}
+.team .badgeInfo strong{white-space:nowrap}
+.team .roster>.between:first-child{margin-top:0}
+
+.team .editorStack,.team .previewStack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.team .editorStack{grid-column:1;grid-row:1}
+.team .previewStack{grid-column:2;grid-row:1;align-self:start;position:sticky;top:13px}
+.team .headline{margin:25px 0 21px}
+.team .headline .kicker{letter-spacing:.1em;font-size:13px;color:#086745}
+.team #loading{margin:10vh auto 0;line-height:1.65}
+.team .pill{font-size:13px;border-radius:20px;background:#e6eefb;color:#24428f}
+.team .chip{padding:5px 10px;border-radius:20px;font-size:13px;font-weight:650;white-space:nowrap;background:#eaf6ee;color:#0a6842}
+.team #spec{font-size:14px;font-weight:500;color:#455b75}
+.team .caption{justify-content:center;text-align:center}
+.team .visual .canvas{padding:5% 7%;background:#edf1f5;border:1px solid #e6ebf2;aspect-ratio:1.9}
+.team #badge,.team .proofimg{border-radius:3.333333% / 6.666667%;background:#fff;outline:.75px solid #10233835}
+.team .visual .fit{text-align:center}
+.team .visual #empty{color:#932f19}
+.team .contactGrid,.team .stateZip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}
+.team .stateZip{grid-template-columns:minmax(100px,1fr) minmax(85px,1.12fr)}
+.team .contactGrid label{font-size:14px;font-weight:600;display:block;min-width:0}
+.team .contactGrid :is(input,select){font-weight:400;margin-top:4px;height:43px}
+.team .contactGrid [aria-invalid=true]{border-color:#b33628}
+.team .streetField{grid-column:1/2}
+.team .addressPair{min-width:0}
+.team .delivery .link{font-size:13px;flex-shrink:0}
+.team #email,.team #address,.team #proofNote{overflow-wrap:anywhere}
+.team .summaryNote{font-weight:400;color:var(--soft)}
+.team .numbers p{font-size:15px}
+.team .numbers .total{font-size:17px}
+.team .numbers .sample{font-size:13px}
+.team #rowError,.team #addressError{padding:9px 12px}
+.team .see,.team .delete{min-width:30px;padding:0}
+.team .orderStatus{color:var(--teal)}
+.team #proof{margin-top:24px}
+.team #proofNote{font-size:14px}
+.team #pay:disabled{cursor:default}
+.team .back{margin:0 0 14px}
+.team #fresh{color:#486282}
+.team .muted{line-height:1.42}
+.team :is(input,select)::placeholder{color:#627389}
+@media(min-width:931px) and (min-height:860px){.team .previewStack{top:22px}}
+@media(min-width:931px) and (max-height:750px){.team .previewStack{position:static}}
+@media(min-width:931px) and (max-width:1100px){.team .teamGrid{gap:14px;grid-template-columns:minmax(0,1.47fr) minmax(340px,1fr)}.team .contactGrid{gap:10px}}
+@media(max-width:930px){
+ .team .teamGrid{display:flex;flex-direction:column;align-items:stretch;gap:15px}
+ .team .previewStack,.team .editorStack{display:contents}
+ .team .visual{order:1;display:block;width:100%}.team .roster{order:2}.team .delivery{order:3}.team .sum{order:4}
+ .team .visual .canvas{max-width:360px;margin:12px auto}
+ .team .headline{margin:18px 0 15px}
+ .team .contactGrid :is(input,select),.team .entry input{font-size:16px}
+ .team .caption{flex-direction:row}
+}
+@media(max-width:620px){
+ .team .top{gap:8px}.team .top img{max-width:39%}.team .top .right{gap:9px}.team #fresh{font-size:13px}.team .pill{font-size:11px;padding:4px 8px}
+ .team .headline .kicker{font-size:11px;margin-bottom:4px}.team h1{font-size:26px}
+ .team .visual .canvas{margin:8px auto;padding:4.5% 7%;width:100%;max-width:335px}
+ .team .visual .caption{margin-top:10px}
+ .team #spec,.team .chip{font-size:12px}.team .chip{padding:4px 8px}
+ .team .contactGrid{display:grid;grid-template-columns:1fr;gap:12px}
+ .team .stateZip{gap:10px}.team .contactGrid :is(input,select){height:45px}
+ .team .card>.between{flex-wrap:wrap}.team .intro{margin:5px 0 10px}
+ .team .entry{margin-left:-5px;margin-right:-5px}
+ .team .see{min-height:36px}
+ .team .addbar{margin-top:12px;gap:7px}
+ .team .addbar .muted{font-size:12px}
+ .team .delivery .link{font-size:12px;padding:3px}
+}
+@media(max-width:370px){.team .pill{font-size:10px}.team .top img{max-width:34%}.team #fresh{font-size:12px}.team .top .right{gap:6px}.team .entry{grid-template-columns:minmax(0,1fr) 66px}}

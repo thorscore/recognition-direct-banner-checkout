@@ -39,6 +39,7 @@
    if(!/^[0-9a-f-]{36}$/.test(id))throw Error('Open the full shop link in the Shopify order note.');
    const data=await api('details',{id});
    revision=data.revision;
+   if($('jobSpec'))$('jobSpec').textContent=data.spec;
    $('order').textContent='Paid order '+data.order+' · '+data.quantity+' total · '+data.ref;
    for(const person of data.people){
     const li=document.createElement('li');li.textContent=[person.name,person.title].filter(Boolean).join(' · ')+' × '+person.copies;

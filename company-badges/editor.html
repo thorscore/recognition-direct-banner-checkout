@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex,nofollow,noarchive">
+ <title>Team name badges | Recognition Direct</title>
+ <link rel="stylesheet" href="./style.css">
+ <script src="./editor.js" defer></script>
+</head>
+<body class="team">
+ <header class="mast">
+  <div class="wrap top">
+   <img src="./brand.png" alt="Recognition Direct" width="193">
+   <div class="right"><span id="previewMode" class="pill" hidden>Private preview</span><button class="link" type="button" id="fresh" hidden>Start over</button></div>
+  </div>
+ </header>
+ <main class="wrap">
+  <div id="loading" class="gate" role="status">Opening your badge order…</div>
+  <noscript>Enable JavaScript to see the badge preview and order online.</noscript>
+  <div id="portal" hidden>
+   <div class="headline">
+    <div><p class="kicker" id="company"></p><h1 id="headline" tabindex="-1">Order name badges</h1></div>
+    <ol class="progress" aria-label="Order steps"><li id="step1" aria-current="step">Personalize</li><li id="step2">Review</li></ol>
+   </div>
+   <p class="error" id="failure" role="alert" tabindex="-1" hidden></p>
+   <form id="orderForm" autocomplete="off" novalidate>
+    <div class="teamGrid">
+     <div class="editorStack">
+     <section class="card roster" aria-labelledby="rosterTitle">
+      <div class="between"><h2 id="rosterTitle">Names and titles</h2><span id="priceTag" class="chip"></span></div>
+      <p class="muted intro">Enter one person per row. Names print in uppercase. Titles print as entered.</p>
+      <div class="row" id="labels" aria-hidden="true"><span></span><span>Name</span><span>Title <span class="optional">(optional)</span></span><span>Qty</span><span></span></div>
+      <div id="people"></div>
+      <div id="rowError" class="error" role="alert" hidden></div>
+      <div class="between addbar"><button type="button" id="add" class="secondary"><span aria-hidden="true">＋</span> Add another name</button>
+       <span id="count" class="muted"></span></div>
+     </section>
+     <section class="card delivery" aria-labelledby="deliveryTitle">
+      <div class="between"><h2 id="deliveryTitle">Restaurant &amp; delivery</h2><button type="button" class="link" id="example" hidden>Use sample details</button></div>
+      <p class="muted intro" id="deliveryNote"></p>
+      <div class="contactGrid" id="shipping">
+       <label for="location">Restaurant location<input id="location" placeholder="City or store number" maxlength="75" required></label>
+       <label for="attention">Attention<input id="attention" placeholder="Recipient’s full name" maxlength="80" required></label>
+       <label for="email">Email for order and proof<input id="email" type="email" inputmode="email" maxlength="254" autocapitalize="none" required></label>
+       <label for="phone">Phone <span class="optional">(optional)</span><input id="phone" type="tel" maxlength="30"></label>
+       <label for="address1" class="streetField">Street address<input id="address1" maxlength="160" required></label>
+       <label for="address2">Suite or unit <span class="optional">(optional)</span><input id="address2" maxlength="140"></label>
+       <label for="city">City<input id="city" maxlength="100" required></label>
+       <div class="stateZip">
+        <label for="provinceCode">State<select id="provinceCode" required><option value="">Select</option></select></label>
+        <label for="zip">ZIP code<input id="zip" inputmode="numeric" maxlength="10" required></label>
+       </div>
+      </div>
+      <p class="error" id="addressError" hidden role="alert"></p>
+     </section>
+     </div>
+     <div class="previewStack">
+     <section class="card visual" aria-labelledby="visualTitle" id="visual">
+      <div class="between"><h2 id="visualTitle" tabindex="-1">Badge preview</h2><span id="label" class="chip">Example</span></div>
+      <div id="canvas" class="canvas"><img id="badge" alt="Example badge"><p id="empty" hidden></p></div>
+      <div class="caption"><span id="spec"></span></div>
+      <p id="fitted" class="fit" hidden>Lettering scaled to fit this badge.</p>
+     </section>
+     <aside class="card sum" aria-labelledby="summary">
+      <h2 id="summary">Order summary</h2>
+      <div id="quote" class="numbers" role="status"></div>
+      <button type="submit" class="primary wide" id="review">Review badges <span aria-hidden="true">→</span></button>
+      <p class="foot">Review every badge before checkout. We’ll print after you approve the proof.</p>
+     </aside>
+     </div>
+    </div>
+   </form>
+   <section id="checkout" hidden>
+    <button class="link back" id="back" type="button">← Edit order</button>
+    <div class="checkoutGrid">
+     <div class="card">
+      <div class="between"><h2>Check your badges</h2><span id="copies" class="chip"></span></div>
+      <p class="muted intro" id="reviewSpec"></p>
+      <div id="allBadges"></div>
+      <button type="button" id="proof" class="secondary wide">Download preview PDF</button>
+      <p class="foot" id="pdfMessage" role="status">Print at 100% to check the size.</p>
+     </div>
+     <aside class="card sidebar">
+      <h2>Delivery and total</h2>
+      <div class="reviewDelivery"><div class="between"><h3>Ship to</h3><button type="button" id="editDelivery" class="link">Edit details</button></div>
+       <p id="address" class="street"></p></div>
+      <div id="final" class="numbers"></div>
+      <div class="proof"><h3>Proof before printing</h3><p id="proofNote"></p><span id="ref"></span></div>
+      <button type="button" id="pay" class="primary wide">Continue to secure checkout</button>
+      <p class="foot" id="payStatus" role="status"></p>
+     </aside>
+    </div>
+   </section>
+  </div>
+ </main>
+ <dialog id="confirmReset" aria-labelledby="resetTitle"><h2 id="resetTitle">Start a new order?</h2>
+  <p>This will clear the badge list and delivery details in this tab.</p>
+  <div class="buttons"><button type="button" class="secondary" id="cancel" autofocus>Keep editing</button><button type="button" class="primary" id="reset">Start over</button></div>
+ </dialog>
+ <template id="row">
+  <div class="row entry">
+   <button type="button" class="see" data-op="see" aria-pressed="false"><span class="rowNo"></span><span class="phone">Preview</span></button>
+   <label class="who"><span class="phone">Name</span><input placeholder="Name" data-key="name" autocomplete="off" maxlength="80" required></label>
+   <label class="title"><span class="phone">Title <span class="optional">(optional)</span></span><input placeholder="Job title" data-key="title" autocomplete="off" maxlength="90"></label>
+   <label class="qty"><span class="phone">Qty</span><input type="number" data-key="copies" step="1" inputmode="numeric" min="1" max="10000" value="1" required></label>
+   <button type="button" class="delete" data-op="remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg><span class="phone">Remove</span></button>
+  </div>
+ </template>
+</body>
+</html>
