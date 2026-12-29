@@ -17,7 +17,7 @@ const ref=q=>q.revision.slice(0,10).toUpperCase();
 
 // The existing badge checkout still builds and verifies the Shopify draft. This
 // adapter keeps only this program's encrypted orders and exact, locked artwork.
-export function orders({v,p,account,base,graphql}){
+export function orders({v,p,account,base,graphql,operator}){
  const {run,row,now,seal,open,tx,mac,log}=v;
  const customer=account.buyer;
  // Use the store's standard-order calculation exclusively. These badges never
@@ -64,6 +64,7 @@ export function orders({v,p,account,base,graphql}){
   });
  }
  async function startCheckout(actor,state,authorize){
+  if(actor.role!=='buyer'||actor.owner!==v.identity(customer))throw problem('Only the buyer can check out.',403);
   const {q,request}=build(pick(state.q));
   if(!request||signature(q)!==state.fingerprint||state.expires<=now())throw stale();
   const job=reserve(actor,q),id=job.id;
@@ -161,8 +162,10 @@ export function orders({v,p,account,base,graphql}){
   for(const [key,item] of reviews)if(item.expires<=now())reviews.delete(key);
   const sid=actor.session;
   if(actor.role==='operator')return staff(op,body,authorize);
-  if(actor.owner!==v.identity(customer)||actor.role!=='buyer')throw problem('Sign in again.',401);
-  if(op==='start'){fields(body,[]);return {company:p.company,tiers:p.tiers,defaultShipTo:p.home,states,remainingMs:actor.expires-now()}}
+  const preview=actor.role==='preview'&&actor.owner===v.identity(operator);
+  if(!preview&&(actor.role!=='buyer'||actor.owner!==v.identity(customer)))throw problem('Sign in again.',401);
+  if(preview&&!['start','image','cancel','address','estimate','review','pdf'].includes(op))throw problem('Owner preview only.',403);
+  if(op==='start'){fields(body,[]);return {company:p.company,tiers:p.tiers,defaultShipTo:p.home,states,remainingMs:actor.expires-now(),...(preview?{ownerPreview:true}:{})}}
   if(op==='image'){fields(body,['person']);return p.imageFor(body.person)}
   if(op==='cancel'){fields(body,[]);reviews.delete(sid);return {}}
   if(op==='address'){fields(body,['shipTo']);const shipTo=shipAddress(body.shipTo);reviews.delete(sid);return {shipTo}}

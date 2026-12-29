@@ -13,7 +13,7 @@
  };
  let company='Your',paying=false,tiers=[],active=0,roster=[],ticket=null,revision=0,picture=0,edited=false,reviewing=false,locked=false;
  let timer,pictureTimer,expires,sessionTimer,proofRequest=null;
- let home,shipTo,savingAddress=false;
+ let home,shipTo,savingAddress=false,ownerPreview=false;
  function close(){
   if(locked)return;
   locked=true;
@@ -260,7 +260,8 @@
  }
  function showReview({checkout:q,previews,proof}){
   proofRequest={data:{key:proof.key,people:q.people},ref:proof.revision.slice(0,10).toUpperCase()};
-  $('pay').disabled=false;$('payStatus').textContent='Shopify calculates tax and takes payment.';
+  $('pay').disabled=ownerPreview;
+  $('payStatus').textContent=ownerPreview?'Owner preview ends here. Only the buyer can continue to Shopify.':'Shopify calculates tax and takes payment.';
   $('proofFile').disabled=false;
   $('proofStatus').textContent='Print at 100% to check the badge size.';
   $('reviewCount').textContent=count(q.quantity,'badge');
@@ -291,7 +292,7 @@
  };
  $('pay').onclick=async()=>{
   const current=proofRequest;
-  if(!current||!reviewing||locked||savingAddress||paying)return;
+  if(ownerPreview||!current||!reviewing||locked||savingAddress||paying)return;
   const controls=['pay','reviewAddress','finish','back','logout'].map($);
   paying=true;controls.forEach(el=>el.disabled=true);
   $('payStatus').textContent='Opening secure checkout…';
@@ -329,6 +330,8 @@
  (async()=>{
   try{
    const data=await api('start');
+   ownerPreview=data.ownerPreview===true;
+   if(ownerPreview)document.querySelector('.headline .kicker').textContent='Owner preview';
    company=data.company;document.title=company+' badges | Recognition Direct';$('heading').textContent=company+' badges';
    sessionTimer=setTimeout(()=>close(),Math.max(0,data.remainingMs||0));
    tiers=data.tiers;

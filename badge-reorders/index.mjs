@@ -36,7 +36,7 @@ function mailer(){
   verify:()=>smtp.verify(),
   sendCode:async(to,code,role)=>{
    const result=await smtp.sendMail({to,from:{name:'Recognition Direct',address:settings.from},envelope:{from:settings.from,to:[to]},
-    subject:role==='operator'?'Recognition Direct | Shop badge files sign-in':'Recognition Direct | Badge reorder sign-in',
+    subject:role==='operator'?'Recognition Direct | Shop badge files sign-in':role==='preview'?'Recognition Direct | Badge owner preview sign-in':'Recognition Direct | Badge reorder sign-in',
     text:'Your one-time code is '+code+'.\n\nEnter this code on the Recognition Direct page where you requested it. It expires in 10 minutes. Never share it. If you did not request a code, you can ignore this email.\n\nRecognition Direct\n(619) 465-0055'});
    if(result.accepted?.length!==1||result.accepted[0].toLowerCase()!==to||result.rejected?.length)throw Error('Mail not accepted');
   }
@@ -56,8 +56,15 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
  run('CREATE TABLE IF NOT EXISTS program(id INTEGER PRIMARY KEY CHECK (id=1), locked BLOB NOT NULL)');
  const expected=local?.digest??packageDigest;
  let account,service,brand,verified=false,activating=false;
+ // The order page can also verify the shop owner, with a dedicated review-only
+ // identity. Staff file access and the buyer's checkout remain separate.
+ function recipient(role){
+  if(role==='buyer')return account.buyer;
+  if(role==='preview'||role==='operator')return operator;
+  throw denied();
+ }
  const auth=identity(v,{operatorEmail:operator,sendCode:async(to,code,role)=>{
-  if(!eq(to,role==='operator'?operator:account.buyer))throw denied();
+  if(!eq(to,recipient(role)))throw denied();
   await mail.sendCode(to,code,role);
  }});
  function load(b){
@@ -65,7 +72,7 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
   const data=JSON.parse(b.toString('utf8'));
   if(address(data.buyer)!==data.buyer||data.buyer===operator||!valid(data.nonce))throw Error('Verify invitation');
   const p=product(data);
-  const svc=orders({v,account:data,p,base,graphql});
+  const svc=orders({v,account:data,p,base,graphql,operator});
   const sample=svc.build({people:[{name:'Sample',title:'',copies:1}],shipTo:p.home});
   if(sample.q.shipping!==1995||sample.q.mode!=='estimated'||!room())throw Error('Check order setup');
   return {data,svc,image:Buffer.from(data.files['brand.png'],'base64')};
@@ -118,10 +125,11 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
   const id=uid(),expires=now()+age;
   // Same response and timing for all valid-looking addresses. Only a match
   // can enqueue mail. Codes are single-use and bound to this specific browser.
-  const item={client,role,expires};
+  const scope=role==='buyer'&&eq(to,operator)?'preview':role;
+  const item={client,role,scope,expires};
   attempts.set(id,item);
-  if(eq(to,role==='operator'?operator:account.buyer)){
-   item.pending=auth.issue(client,to,role).then(r=>{item.challenge=r.challenge}).catch(e=>{
+  if(eq(to,recipient(scope))){
+   item.pending=auth.issue(client,to,scope).then(r=>{item.challenge=r.challenge}).catch(e=>{
     if(e.status!==429)console.error('Badge reorder code delivery needs attention.');
    });
   }
@@ -134,11 +142,11 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
   if(!a||a.client!==client||a.role!==role||a.expires<=now())throw fail();
   await a.pending;
   let result;
-  try{result=auth.verify(client,a.challenge,body.code,role)}catch{throw fail()}
+  try{result=auth.verify(client,a.challenge,body.code,a.scope)}catch{throw fail()}
   attempts.delete(body.challenge);
-  const s=auth.session(client,result.raw,role);
-  if(!s||s.owner!==v.identity(role==='operator'?operator:account.buyer))throw denied();
-  const ttl=Math.min(2*60*minute,result.ttl);
+  const s=auth.session(client,result.raw,a.scope);
+  if(!s||s.owner!==v.identity(recipient(a.scope)))throw denied();
+  const ttl=Math.min((a.scope==='preview'?30:120)*minute,result.ttl);
   run('UPDATE sessions SET expires=? WHERE id=?',now()+ttl,s.id);
   return {ttl,raw:result.raw};
  }
@@ -168,8 +176,9 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
    if(!account)throw missing();
    const client=get('browser'),raw=get('session');
    const active=()=>{
-    const session=valid(client)&&auth.session(client,raw,role);
-    if(!session||session.owner!==v.identity(role==='operator'?operator:account.buyer))throw denied();
+    if(!valid(client))throw denied();
+    const session=auth.session(client,raw,role)||(role==='buyer'&&auth.session(client,raw,'preview'));
+    if(!session||session.owner!==v.identity(recipient(session.role)))throw denied();
     return session;
    };
    if(req.method==='GET'){
@@ -198,6 +207,7 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
    }
    const actor=active();
    if(cmd==='logout'){auth.logout(actor);set('session','',0);return json({ok:true})}
+   if(actor.role==='preview'&&cmd==='checkout')throw problem('Only the buyer can check out.',403);
    const allowed=role==='buyer'?['start','image','estimate','address','cancel','review','pdf','checkout']:['details','proof','files'];
    if(!allowed.includes(cmd))throw missing();
    limit(client,cmd,({pdf:12,review:30,checkout:12,files:8,proof:10,details:15})[cmd]??360);
