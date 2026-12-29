@@ -192,8 +192,20 @@ const photoIdOrders = APP_BASE_URL.startsWith('https://') && !MOCK_SHOPIFY && SH
 const teamPlates = !SHIPPING_INTEGRATION_PREVIEW && !MOCK_SHOPIFY && SHOPIFY_SHOP === 'f375fe-2d' && APP_BASE_URL === 'https://checkout.recognition-direct.com' && process.env.TEAM_PLATES_DISABLED !== 'true'
   ? await import('./team-plates/index.mjs').then(({configureTeamPlates})=>configureTeamPlates({dataDir:DATA_DIR,base:APP_BASE_URL,graphql:shopifyGraphql})).catch(()=>{console.error('Team nameplate storage or mail is unavailable.');return null;})
   : null;
+// The existing receiver checks raw Shopify signatures, shop and topic first.
+// An unavailable private review must never disable the other product workflows.
+const signReceipts = !MOCK_SHOPIFY && !SHIPPING_INTEGRATION_PREVIEW && SHOPIFY_SHOP==='f375fe-2d' &&
+  APP_BASE_URL==='https://checkout.recognition-direct.com' && process.env.TUMBLER_PRIVATE_PREVIEW_ENABLED==='true' &&
+  process.env.RD_SIGN_RECEIPT_CHANNEL
+  ? await import('./sign-receipts.mjs').then(m=>m.signReceipts({dataDir:DATA_DIR,config:process.env.RD_SIGN_RECEIPT_CHANNEL,graphql:shopifyGraphql}))
+      .catch(()=>{console.error('Private sign notices are unavailable.');return null;})
+  : null;
+const deliverVerifiedEvent=signReceipts?(topic,event,id)=>{
+  teamPlates?.receive(topic,event,id);
+  signReceipts.receive(topic,event,id);
+}:teamPlates?.receive;
 const tumblerPrivate = process.env.TUMBLER_PRIVATE_PREVIEW_ENABLED === 'true' && !MOCK_SHOPIFY && SHOPIFY_SHOP === 'f375fe-2d'
-  ? await import('./tumbler-private/index.mjs').then(({configureTumblerPrivate})=>configureTumblerPrivate({dataDir:DATA_DIR,base:APP_BASE_URL,graphql:shopifyGraphql,webhookSecret:SHOPIFY_CLIENT_SECRET,onNameplateEvent:teamPlates?.receive})).catch(()=>{console.error('Private tumbler preview is unavailable. Check its existing storage, email and store connection.');return null;})
+  ? await import('./tumbler-private/index.mjs').then(({configureTumblerPrivate})=>configureTumblerPrivate({dataDir:DATA_DIR,base:APP_BASE_URL,graphql:shopifyGraphql,webhookSecret:SHOPIFY_CLIENT_SECRET,onNameplateEvent:deliverVerifiedEvent})).catch(()=>{console.error('Private tumbler preview is unavailable. Check its existing storage, email and store connection.');return null;})
   : null;
 if(tumblerPrivate)teamPlates?.connected();
 // Independently installed link-based badge programs. Existing badge accounts
@@ -6252,6 +6264,10 @@ const server = createServer(async (req, res) => {
     if(url.pathname.startsWith('/team-plates/')){
       if(teamPlates)return await teamPlates.handle(req,res,url);
       return json(res,503,{ready:false,error:'Team nameplates unavailable.'});
+    }
+    if(url.pathname==='/private-sign-receipts'){
+      if(signReceipts&&tumblerPrivate)return await signReceipts.handle(req,res);
+      return json(res,404,{});
     }
     if(url.pathname==='/private-tumbler'||url.pathname.startsWith('/private-tumbler/')){
       if(tumblerPrivate)await tumblerPrivate.handle(req,res,url);
