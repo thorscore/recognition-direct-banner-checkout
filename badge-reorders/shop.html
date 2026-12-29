@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Shop badge files | Recognition Direct</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./shop.js"></script>
+</head>
+<body>
+<header class="mast"><div class="wrap top"><img alt="Recognition Direct" src="./brand.png" width="196"><button class="link" id="out">Sign out</button></div></header>
+<main class="wrap shopFiles">
+ <p class="kicker">Shop use only</p>
+ <h1>Badge proof and artwork</h1>
+ <p class="loading" id="loading">Checking the paid Shopify order…</p>
+ <div id="failure" role="alert" hidden></div>
+ <section class="card" id="details" hidden>
+  <h2 id="order"></h2>
+  <p class="intro">3 × 1½ in. full color · Clear epoxy dome · Magnetic · 1/8 in. corners · 1/16 in. base · No frame</p>
+  <ol id="people"></ol>
+  <p id="sendTo"></p>
+  <button type="button" id="proof" class="primary wide">Download proof for customer review</button>
+  <p class="muted intro">Send the PDF to the customer and keep their approval with the order. A change needs a fresh proof. This page does not send files or start production.</p>
+  <label class="verifyPrint"><input type="checkbox" id="approved" disabled> <span>I have the customer’s approval for this exact proof and copy count.</span></label>
+  <button type="button" id="files" class="secondary wide" disabled>Download trim, bleed and copy list</button>
+  <p class="foot" id="status" role="status"></p>
+ </section>
+</main>
+</body></html>

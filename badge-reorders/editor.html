@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex,nofollow,noarchive">
+ <title>Reorder badges | Recognition Direct</title>
+ <link rel="stylesheet" href="./style.css">
+ <script defer src="./editor.js"></script>
+</head>
+<body>
+ <header class="mast">
+  <div class="wrap top">
+   <img alt="Recognition Direct" src="./brand.png" width="199">
+   <div class="right"><span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Signed in</span><button class="link" id="logout">Sign out</button></div>
+  </div>
+ </header>
+ <main class="wrap">
+  <div class="headline">
+   <div><p class="kicker">Repeat order</p><h1 id="heading" tabindex="-1">Your badges</h1></div>
+   <ol class="progress" aria-label="Review steps"><li id="firstStep" aria-current="step">Edit badges</li><li id="lastStep">Review</li></ol>
+  </div>
+  <p class="loading" role="status" id="loading">Loading the saved layout…</p>
+  <p id="failure" role="alert" hidden></p>
+  <div id="workspace" hidden>
+   <div class="layout">
+    <section class="card visual" id="previewPanel" aria-labelledby="viewTitle">
+     <div class="between"><h2 id="viewTitle" tabindex="-1">Badge preview</h2><span class="muted" id="position"></span></div>
+     <div class="canvas" id="art"><img id="badge" alt="" hidden><p id="empty">Enter a name to see the badge.</p></div>
+     <div class="caption"><span>3″ × 1½″ <span aria-hidden="true">·</span> Full color</span><span class="fixed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Locked layout</span></div>
+     <p class="finish">Clear epoxy dome, magnetic back, frameless 1/16″ base and 1/8″ rounded corners.</p>
+     <p id="fitted" class="fit" hidden>Lettering scaled to fit the saved layout.</p>
+    </section>
+    <div class="edit-stack">
+     <section class="card roster" aria-labelledby="rosterTitle">
+      <div class="between"><h2 id="rosterTitle">Names and quantities</h2><button type="button" class="link" id="restart">New list</button></div>
+      <p class="muted intro" id="sampleText">Select a row to check the lettering.</p>
+      <div id="labels" class="row"><span></span><span>Name</span><span>Title <span class="optional">(optional)</span></span><span>Quantity</span><span></span></div>
+      <div id="people"></div>
+      <div class="between addbar"><button class="secondary" id="add"><span aria-hidden="true">＋</span> Add another name</button><span class="muted" id="count"></span></div>
+      <div id="rowMessage" class="error" role="alert" hidden></div>
+     </section>
+     <section class="card delivery" aria-labelledby="deliveryTitle">
+      <div class="between"><h2 id="deliveryTitle">Ship to</h2>
+       <button class="link" id="editAddress" type="button" aria-haspopup="dialog">Change address</button>
+      </div>
+      <div class="addressBox" role="status">
+       <p class="street" id="deliveryAddress"></p><span class="addressFlag" id="addressLabel"></span>
+      </div>
+      <p class="shipNote">Standard shipping is $19.95 per order to the lower 48 states and Washington, DC.</p>
+     </section>
+    </div>
+    <section class="card sum" id="quotePane" aria-labelledby="summaryTitle">
+     <div class="between"><h2 id="summaryTitle">Order summary</h2><details id="priceList"><summary>Pricing</summary><div id="tiers"></div></details></div>
+     <div class="numbers" id="quote" role="status"></div>
+     <button type="button" class="primary" id="review" disabled>Review badges <span aria-hidden="true">→</span></button>
+     <p class="foot">Check each badge and the shipping address before checkout.</p>
+    </section>
+   </div>
+  </div>
+  <section id="checkout" hidden>
+   <button type="button" class="link back" id="back">← Edit names and quantities</button>
+   <div class="checkoutGrid">
+    <div class="card">
+     <div class="between"><h2 id="reviewTitle">Check each badge</h2><span id="reviewCount" class="muted"></span></div>
+     <p class="muted intro">3″ × 1½″ full color · Clear epoxy dome · Magnetic back</p>
+     <div id="allBadges"></div>
+    </div>
+    <div class="sidebar">
+     <section class="card">
+      <h2>Checkout review</h2>
+      <div class="reviewDelivery">
+       <div class="between"><h3>Ship to</h3><button type="button" class="link" id="reviewAddress" aria-haspopup="dialog">Change address</button></div>
+       <p id="reviewStreet" class="street"></p>
+      </div>
+      <div class="numbers" id="finalNumbers"></div>
+      <div class="proof">
+       <h3>New proof required</h3>
+       <p>After payment, we’ll email a proof for your approval. We’ll wait for approval before printing.</p>
+       <span id="rev"></span>
+      </div>
+      <button type="button" class="primary wide" id="pay">Continue to secure checkout</button>
+      <p class="foot" id="payStatus" role="status">Shopify calculates tax and takes payment.</p>
+      <button type="button" class="secondary wide" id="proofFile">Download preview (PDF)</button>
+      <p class="foot" id="proofStatus" role="status">Print at 100% to check the badge size.</p>
+      <button type="button" class="secondary wide" id="finish">Back to badge list</button>
+
+     </section>
+    </div>
+   </div>
+  </section>
+ </main>
+ <dialog id="addressDialog" aria-labelledby="addressTitle" aria-describedby="addressHelp">
+  <div class="between"><h2 id="addressTitle">Change shipping address</h2>
+   <button type="button" id="closeAddress" aria-label="Close address editor">×</button></div>
+  <p class="muted" id="addressHelp">Changes apply to this order only. Your default address stays the same.</p>
+  <form id="addressForm" novalidate autocomplete="off">
+   <label for="address1">Street address<input id="address1" maxlength="200" required autofocus></label>
+   <label for="address2">Apartment, suite or unit <span class="optional">(optional)</span><input id="address2" maxlength="200"></label>
+   <label for="city">City<input id="city" maxlength="200" required></label>
+   <div class="addressPair">
+    <label for="provinceCode">State<select id="provinceCode" required></select></label>
+    <label for="zip">ZIP code<input id="zip" maxlength="10" inputmode="numeric" required></label>
+   </div>
+   <p class="muted areaNote">U.S. shipping within the lower 48 states and Washington, DC.</p>
+   <p id="addressError" class="error" role="alert" hidden></p>
+   <div class="actions">
+    <button type="button" class="link" id="restoreAddress" hidden>Use default address</button>
+    <div class="buttons">
+     <button class="secondary" type="button" id="cancelAddress">Cancel</button>
+     <button class="primary" type="submit" id="saveAddress">Use this address</button>
+    </div>
+   </div>
+  </form>
+ </dialog>
+ <dialog id="resetBox" aria-labelledby="resetTitle">
+  <h2 id="resetTitle">Replace this list?</h2>
+  <p>Any edits will be lost. Your locked layout stays the same.</p>
+  <div class="buttons"><button id="keep" class="secondary" autofocus>Keep editing</button><button id="replace" class="primary">New list</button></div>
+ </dialog>
+ <template id="person">
+  <div class="row entry">
+   <button type="button" class="see" data-op="see" aria-pressed="false"><span class="rowNo"></span><span class="phone">Preview</span></button>
+   <label class="who"><span class="phone">Name</span><input type="text" autocomplete="off" maxlength="100" placeholder="Name" data-k="name"></label>
+   <label class="title"><span class="phone">Title <span class="optional">(optional)</span></span><input type="text" autocomplete="off" maxlength="100" placeholder="Job title" data-k="title"></label>
+   <label class="qty"><span class="phone">Qty</span><input type="number" step="1" min="1" max="10000" inputmode="numeric" data-k="copies"></label>
+   <button type="button" class="delete" data-op="remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg><span class="phone">Remove</span></button>
+  </div>
+ </template>
+</body>
+</html>
