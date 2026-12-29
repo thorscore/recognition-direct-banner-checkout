@@ -9,6 +9,7 @@ import {PILOT_OWNER} from '../tumbler-private/auth.mjs';
 import {SHOP} from '../tumbler-private/shopify.mjs';
 import {packageDigest} from './manifest.mjs';
 import {orders} from './checkout.mjs';
+import {proofNotices,proofSender} from './notices.mjs';
 import {fields,product} from './product.mjs';
 import {problem} from './shipping.mjs';
 
@@ -34,6 +35,7 @@ function mailer(){
  const smtp=createTransport(settings.smtp);
  return {
   verify:()=>smtp.verify(),
+  sendProof:proofSender(smtp,settings.from,address(PILOT_OWNER),production),
   sendCode:async(to,code,role)=>{
    const result=await smtp.sendMail({to,from:{name:'Recognition Direct',address:settings.from},envelope:{from:settings.from,to:[to]},
     subject:role==='operator'?'Recognition Direct | Shop badge files sign-in':role==='preview'?'Recognition Direct | Badge owner preview sign-in':'Recognition Direct | Badge reorder sign-in',
@@ -107,7 +109,24 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
    v.log('badge-program-ready');
   }finally{activating=false}
  }
- if(account)check().catch(()=>console.error('Badge reorder connection check unavailable.'));
+ // The recurring check also covers an already-paid order on the first boot
+ // and a missed payment event. It runs independently of shop sign-in.
+ let queue,timer,stopped=false,running;
+ async function tick(){
+  if(!account||stopped)return;
+  if(!verified)await check();
+  if(!queue&&!stopped)queue=proofNotices({v,owner:v.identity(account.buyer),read:service.emailProof,deliver:mail.sendProof});
+  if(!stopped&&room())await queue.cycle();
+ }
+ function cycle(){
+  if(!running)running=tick().finally(()=>{running=undefined});
+  return running;
+ }
+ const background=()=>cycle().catch(()=>console.error('Badge portal connection or proof mail unavailable. Retrying.'));
+ if(!local){
+  timer=setInterval(background,30000);timer.unref();
+  if(account)background();
+ }else if(account)check().catch(()=>console.error('Badge reorder connection check unavailable.'));
  const limits=new Map(),attempts=new Map();
  function limit(client,action,max){
   for(const [key,item] of limits)if(item.end<=now())limits.delete(key);
@@ -226,5 +245,9 @@ export async function configureBadgeReorders({base,dataDir,graphql,local}){
    if(!res.writableEnded)res.end();
   }
  }
- return {handle,close:()=>v.close()};
+ return {handle,...(local?{cycle}:{}),close(){
+  stopped=true;clearInterval(timer);queue?.close();
+  if(running)return running.finally(()=>v.close());
+  v.close();
+ }};
 }

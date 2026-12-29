@@ -14,6 +14,7 @@ const unavailable=()=>problem('Please contact the shop at (619) 465-0055 before 
 const hold=()=>problem('This file is unavailable. Check the paid order, customer, quantities and shipping in Shopify.',409);
 const pick=({people,shipTo})=>({people,shipTo});
 const ref=q=>q.revision.slice(0,10).toUpperCase();
+const receiptQuery='query BadgePortalReceipt($id:ID!){draftOrder(id:$id){id status order{id name test cancelledAt fullyPaid displayFinancialStatus}}}';
 
 // The existing badge checkout still builds and verifies the Shopify draft. This
 // adapter keeps only this program's encrypted orders and exact, locked artwork.
@@ -120,12 +121,22 @@ export function orders({v,p,account,base,graphql,operator}){
    throw e.safe?e:unavailable();
   }finally{db?.close();busy.delete(id)}
  }
- async function staff(action,body,authorize){
-  fields(body,action==='files'?['id','revision','approval']:['id']);
-  if(!/^[a-f0-9-]{36}$/.test(body.id))throw hold();
-  const job=row("SELECT * FROM badge_jobs WHERE id=? AND state='saved' AND owner=?",body.id,v.identity(customer));
+ // Staff and automatic notices must verify the same saved, paid revision.
+ // Nothing in an email, a draft URL or an incoming event authorizes production.
+ async function verifiedJob(id,forNotice=false){
+  if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw hold();
+  const job=row("SELECT * FROM badge_jobs WHERE id=? AND state='saved' AND owner=?",id,v.identity(customer));
   if(!job)throw hold();
   const {record,q}=open('job:'+job.id,job.bundle);
+  let receipt;
+  if(forNotice){
+   const {draftOrder:d}=await graphql(receiptQuery,{id:record.draft_id});
+   if(!d||d.id!==record.draft_id)throw hold();
+   if(d.status!=='COMPLETED'||!d.order)return null;
+   receipt=d.order;
+   if(receipt.test!==false||receipt.cancelledAt!==null||!receipt.fullyPaid||receipt.displayFinancialStatus!=='PAID')return null;
+   if(!/^#?[A-Za-z0-9._-]{1,48}$/.test(receipt.name||''))throw hold();
+  }
   const {api,db}=begin(job.id,async(op,x)=>{
    if(!op.includes('query DesignerPaid'))throw hold();
    return graphql(op,x);
@@ -135,7 +146,23 @@ export function orders({v,p,account,base,graphql,operator}){
    if(paid.configuration.email.trim().toLowerCase()!==customer||!/^gid:\/\/shopify\/Order\/\d+$/.test(paid.shopifyOrder)||
     p.inspectRoster(paid.configuration.design.people).revision!==q.revision||paid.logo.base64!==p.brand.base64||
     paid.configuration.design.delivery!=='ship'||paid.configuration.design.quantity!==q.quantity||
-    signature(q)!==job.fingerprint)throw hold();
+    signature(q)!==job.fingerprint||(receipt&&receipt.id!==paid.shopifyOrder))throw hold();
+   return {job,q,paid,name:receipt?.name};
+  }finally{db.close()}
+ }
+ // This is deliberately distinct from staff('proof'). An automatic PDF
+ // must never create the staff review record required for a file download.
+ async function emailProof(id){
+  const result=await verifiedJob(id,true);
+  if(!result)return null;
+  const {q,paid,name}=result;
+  return {order:paid.shopifyOrder,name:name.replace(/^#/,''),reference:ref(q),quantity:q.quantity,
+   pdf:await reviewPdf(p,q.people)};
+ }
+ async function staff(action,body,authorize){
+  fields(body,action==='files'?['id','revision','approval']:['id']);
+  try{
+   const {job,q,paid}=await verifiedJob(body.id);
    const details={order:paid.shopifyOrder.split('/').pop(),people:q.people,quantity:q.quantity,revision:q.revision,ref:ref(q),email:customer};
    authorize();
    if(action==='details')return details;
@@ -156,7 +183,7 @@ export function orders({v,p,account,base,graphql,operator}){
    },{level:1}));
    log('shop-confirmed-prior-approval',job.id,1,authorize().owner);
    return {file,name:'Badge-art-'+ref(q)+'.zip'};
-  }catch(e){throw e.safe?e:hold()}finally{db.close()}
+  }catch(e){throw e.safe?e:hold()}
  }
  function action(actor,op,body,authorize){
   for(const [key,item] of reviews)if(item.expires<=now())reviews.delete(key);
@@ -201,5 +228,5 @@ export function orders({v,p,account,base,graphql,operator}){
   if(op==='checkout'){fields(body,['key']);return startCheckout(actor,state,authorize)}
   throw problem('Check your request.',404);
  }
- return {action,build};
+ return {action,build,emailProof};
 }
