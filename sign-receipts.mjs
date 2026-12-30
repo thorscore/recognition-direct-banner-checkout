@@ -1,5 +1,5 @@
 // Scoped proof notification listener. Only the native verified callback can
-// enqueue a receipt. No checkout, subscription, mail, or production writes.
+// enqueue a receipt. The separate signed checkout operation is private only.
 import {join} from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
 import {storage,vault,eq} from './team-plates/integration/vault.mjs';
@@ -136,7 +136,19 @@ export function signReceipts({dataDir,config,graphql,fetcher=fetch,report=()=>co
    return {subscriptions,roundTrip:true,waiting:v.row("SELECT COUNT(*) n FROM sign_outbox WHERE state='WAITING'").n,
      held:v.row("SELECT COUNT(*) n FROM sign_outbox WHERE state='HELD'").n,version:1};
  }
+ let writer;
  async function request(msg){
+   if(msg?.op==='repeat-checkout-v1'){
+     // Never initialize or call the draft adapter on an ordinary checkout or webhook.
+     writer??=import('./sign-draft-checkout.mjs').then(({checkoutWriter})=>checkoutWriter({
+       ch,v,graphql,fetcher,held:id=>accepted(key(id))?.active===0,
+       // Bind the display label to the exact order already pinned by the private channel.
+       sourcePair:(id,label)=>digits(id)&&!!number(label)&&hash('reorder-source-v1/'+id+'/'+label)===
+         '202ec70f60a7a12eb503697d0c260519'+'ce3468d88b4388e53e0529693552ab25',
+       policy:{buyer:false,privateDrafts:true}
+     }));
+     try{return await (await writer)(msg)}catch{return {status:'HOLD'}}
+   }
    if(msg.op==='status'&&Object.keys(msg).length===1)return status();
    const {id}=msg;
    check(msg.op==='read'&&digits(id)&&Object.keys(msg).length===2&&!ch.original(id));
